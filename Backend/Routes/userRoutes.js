@@ -8,18 +8,45 @@ const userController = require("../Controllers/userController");
 // Every route in this file requires a valid login.
 router.use(authenticateToken);
 
-// ADMIN and MANAGER can view users.
-router.get("/", authorizeRoles("ADMIN", "MANAGER"), userController.listUsers);
+// All authenticated users can view users.
+router.get("/", userController.listUsers);
+router.get("/:id", userController.getUser);
 
-router.get("/:id", authorizeRoles("ADMIN", "MANAGER"), userController.getUser);
+// ADMIN and MANAGER AND SUPERVISOR can view users.
+router.get(
+  "/",
+  authorizeRoles("ADMIN", "MANAGER", "SUPERVISOR"),
+  userController.listUsers
+);
 
-// Only ADMIN can create, update, or deactivate users.
-router.post("/", authorizeRoles("ADMIN"), userController.createUser);
+router.get(
+  "/:id",
+  authorizeRoles("ADMIN", "MANAGER", "SUPERVISOR"),
+  userController.getUser
+);
 
-router.put("/:id", authorizeRoles("ADMIN"), userController.updateUser);
+router.post(
+  "/",
+  authorizeRoles("ADMIN", "MANAGER", "SUPERVISOR"),
+  userController.createUser
+);
 
-router.delete("/:id", authorizeRoles("ADMIN"), userController.deactivateUser);
+router.put(
+  "/:id",
+  authorizeRoles("ADMIN", "MANAGER", "SUPERVISOR"),
+  userController.updateUser
+);
 
-router.patch( "/:id/status", authorizeRoles("ADMIN"), userController.updateUserStatus);
+router.delete(
+  "/:id",
+  authorizeRoles("ADMIN", "MANAGER", "SUPERVISOR"),
+  userController.deactivateUser
+);
+
+router.patch(
+  "/:id/status",
+  authorizeRoles("ADMIN", "MANAGER", "SUPERVISOR"),
+  userController.updateUserStatus
+);
 
 module.exports = router;

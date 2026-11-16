@@ -14,6 +14,9 @@ const roles = [
 
 const allowedStatuses = ["ACTIVE", "INACTIVE"];
 
+const canManageUsers = (role) =>
+  ["ADMIN", "MANAGER", "SUPERVISOR"].includes(role?.toUpperCase());
+
 function validateUser(body, creating = false) {
   const { employee_id, full_name, email, role, status, password } = body;
 
@@ -62,9 +65,9 @@ function validateUser(body, creating = false) {
 
   if (
     password !== undefined &&
-    (typeof password !== "string" || password.length < 12)
+    (typeof password !== "string" || password.length < 8)
   ) {
-    return "Password must be at least 12 characters";
+    return "Password must be at least 8 characters";
   }
 
   return null;
@@ -159,6 +162,20 @@ async function getUser (req, res) {
 // POST /users
 async function createUser (req, res){
   try {
+    if (!canManageUsers(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to create users.",
+      });
+    }
+
+    if (req.body.role === "ADMIN" && req.user.role !== "ADMIN") {
+      return res.status(403).json({
+        success: false,
+        message: "Only administrators can create ADMIN accounts.",
+      });
+    }
+
     const errorMessage = validateUser(req.body, true);
 
     if (errorMessage) {
@@ -177,7 +194,7 @@ async function createUser (req, res){
       status = "ACTIVE",
     } = req.body;
 
-    const password_hash = await bcrypt.hash(password, 12);
+    const password_hash = await bcrypt.hash(password, 8);
 
     const user = await User.create({
       employee_id: employee_id.trim(),
@@ -211,9 +228,17 @@ async function createUser (req, res){
 };
 
 // PUT /users/:id
-async function updateUser (req, res) {
+async function updateUser(req, res) {
   try {
+    if (!canManageUsers(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to update users.",
+      });
+    }
+
     const id = validId(req.params.id);
+    const body = req.body;
 
     if (!id) {
       return res.status(400).json({
@@ -222,7 +247,7 @@ async function updateUser (req, res) {
       });
     }
 
-    const errorMessage = validateUser(req.body);
+    const errorMessage = validateUser(body);
 
     if (errorMessage) {
       return res.status(400).json({
@@ -240,7 +265,18 @@ async function updateUser (req, res) {
       });
     }
 
-    const body = req.body;
+    // Only ADMIN can modify ADMIN accounts
+    // or assign the ADMIN role.
+    if (
+      req.user.role !== "ADMIN" &&
+      (current.role === "ADMIN" || body.role === "ADMIN")
+    ) {
+      return res.status(403).json({
+        success: false,
+        message:
+          "Only administrators can modify ADMIN accounts or assign the ADMIN role.",
+      });
+    }
 
     const employee_id =
       body.employee_id !== undefined
@@ -248,7 +284,9 @@ async function updateUser (req, res) {
         : current.employee_id;
 
     const full_name =
-      body.full_name !== undefined ? body.full_name.trim() : current.full_name;
+      body.full_name !== undefined
+        ? body.full_name.trim()
+        : current.full_name;
 
     const email =
       body.email !== undefined
@@ -260,14 +298,15 @@ async function updateUser (req, res) {
     const role = body.role ?? current.role;
     const status = body.status ?? current.status;
 
-    // Prevent users from changing their own role or deactivating themselves.
+    // Prevent changing your own role or deactivating yourself.
     if (
       id === Number(req.user.id) &&
-      (role !== req.user.role || status !== "ACTIVE")
+      (role !== current.role || status === "INACTIVE")
     ) {
       return res.status(400).json({
         success: false,
-        message: "You cannot change your own role or deactivate yourself",
+        message:
+          "You cannot change your own role or deactivate yourself.",
       });
     }
 
@@ -279,9 +318,11 @@ async function updateUser (req, res) {
       status,
     };
 
-    // Allow password updates through this endpoint, if provided.
     if (body.password !== undefined) {
-      updateData.password_hash = await bcrypt.hash(body.password, 12);
+      updateData.password_hash = await bcrypt.hash(
+        body.password,
+        12
+      );
     }
 
     const updatedUser = await User.update(id, updateData);
@@ -291,6 +332,7 @@ async function updateUser (req, res) {
       message: "User updated successfully",
       data: updatedUser,
     });
+
   } catch (error) {
     if (isDuplicate(error)) {
       return res.status(409).json({
@@ -299,18 +341,25 @@ async function updateUser (req, res) {
       });
     }
 
-    console.error("Update user error:", error.message);
+    console.error("Update user error:", error);
 
     return res.status(500).json({
       success: false,
       message: "Unable to update user",
     });
   }
-};
+}
 
 // DELETE /users/:id — soft delete
  async function deactivateUser (req, res) {
   try {
+    if (!canManageUsers(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to change user status.",
+      });
+    }
+
     const id = validId(req.params.id);
 
     if (!id) {
@@ -327,25 +376,40 @@ async function updateUser (req, res) {
       });
     }
 
-    const exists = await User.findById(id);
 
-    if (!exists) {
+    const targetUser = await User.findById(id);
+
+    if (!targetUser) {
       return res.status(404).json({
         success: false,
         message: "User not found",
       });
     }
 
-    await User.deactivate(id);
+    if (req.user.role !== "ADMIN" && targetUser.role === "ADMIN") {
+      return res.status(403).json({
+        success: false,
+        message: "Only administrators can change ADMIN account status.",
+      });
+    }
+
+    const updated = await User.updateStatus(id, "INACTIVE");
+
+    if (!updated) {
+      return res.status(400).json({
+        success: false,
+        message: "User was not deactivated.",
+      });
+    }
+
+    const updatedUser = await User.findById(id);
 
     return res.json({
       success: true,
       message: "User deactivated successfully",
-      data: {
-        id,
-        status: "INACTIVE",
-      },
+      data: updatedUser,
     });
+
   } catch (error) {
     console.error("Deactivate user error:", error.message);
 
@@ -356,9 +420,15 @@ async function updateUser (req, res) {
   }
 };
 
-// PATCH /users/:id/status
 async function updateUserStatus(req, res) {
   try {
+    if (!canManageUsers(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to change user status.",
+      });
+    }
+
     const id = validId(req.params.id);
     const { status } = req.body;
 
@@ -376,38 +446,63 @@ async function updateUserStatus(req, res) {
       });
     }
 
+    // Prevent self-deactivation.
     if (id === Number(req.user.id) && status === "INACTIVE") {
       return res.status(400).json({
         success: false,
-        message: "You cannot deactivate your own account",
+        message: "You cannot deactivate your own account.",
       });
     }
 
-    const exists = await User.findById(id);
+    const targetUser = await User.findById(id);
 
-    if (!exists) {
+    if (!targetUser) {
       return res.status(404).json({
         success: false,
         message: "User not found",
       });
     }
 
-    await User.updateStatus(id, status);
+    // Only ADMIN can change ADMIN account status.
+    if (
+      req.user.role?.toUpperCase() !== "ADMIN" &&
+      targetUser.role === "ADMIN"
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Only administrators can change ADMIN account status.",
+      });
+    }
 
-    return res.json({
+    // Use the dedicated model function.
+    const updated = await User.updateStatus(id, status);
+
+    if (!updated) {
+      return res.status(400).json({
+        success: false,
+        message: "User status was not changed.",
+      });
+    }
+
+    const updatedUser = await User.findById(id);
+
+    return res.status(200).json({
       success: true,
-      message: "User status updated successfully",
-      data: { id, status },
+      message:
+        status === "ACTIVE"
+          ? "User activated successfully"
+          : "User deactivated successfully",
+      data: updatedUser,
     });
   } catch (error) {
-    console.error("Update status error:", error.message);
+    console.error("Update status error:", error);
 
     return res.status(500).json({
       success: false,
       message: "Unable to update user status",
     });
   }
-};
+}
 
 module.exports = {
     listUsers,
