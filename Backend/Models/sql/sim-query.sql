@@ -108,7 +108,7 @@ CREATE TABLE IF NOT EXISTS simulators (
     status ENUM(
         'OPERATIONAL',
         'MAINTENANCE',
-        'OUT_OF_SERVICE'
+        'AOG'
     ) NOT NULL DEFAULT 'OPERATIONAL',
 
     description TEXT,
@@ -122,14 +122,16 @@ CREATE TABLE IF NOT EXISTS simulators (
     INDEX idx_simulator_type (simulator_type)
 );
 
+
 CREATE TABLE IF NOT EXISTS tool_transactions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
 
     tool_id INT NOT NULL,
-
     technician_id INT NOT NULL,
-
     simulator_id INT,
+
+    from_location VARCHAR(150),
+    to_location VARCHAR(150),
 
     transaction_type ENUM(
         'ISSUE',

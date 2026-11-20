@@ -1,9 +1,10 @@
 import React from 'react'
 import styles from './Sidebar.module.css'
 import { NavLink } from "react-router-dom";
-import { 
+import {
   LayoutDashboard,
   Wrench,
+  FolderOpen,
   ArrowLeftRight,
   Gauge,
   Settings,
@@ -11,13 +12,14 @@ import {
   ClipboardList,
   FileText,
   Users,
-  Cog
+  Cog,
 } from "lucide-react";
 
 
 const navigation = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
   { label: "Tools", icon: Wrench, to: "/tools" },
+  { label: "Categories", icon: FolderOpen, to: "/categories" },
   { label: "Transactions", icon: ArrowLeftRight, to: "/transactions" },
   { label: "Calibration", icon: Gauge, to: "/calibration" },
   { label: "Maintenance", icon: Settings, to: "/maintenance" },

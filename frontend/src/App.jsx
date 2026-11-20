@@ -9,7 +9,9 @@ import Dashboard from "./components/Dashboard/Dashboard";
 import MainLayout from "./components/Layouts/MainLayout/MainLayout";
 
 import ToolsList from "./pages/Tools/ToolsList";
-import AddTool from "./pages/Tools/AddTools";
+import AddTool from "./pages/Tools/AddTool";
+import EditTool from "./pages/Tools/EditTool";
+import ViewTool from "./pages/Tools/ViewTool";
 
 import IssueTool from "./pages/Transactions/IssueTool";
 import ReturnTool from "./pages/Transactions/ReturnTool";
@@ -29,8 +31,12 @@ import Profile from "./pages/Profile/Profile";
 import Notifications from "./pages/Notifications/Notifications";
 import ForgotPassword from "./pages/ForgotPassword/  ForgotPassword"
 import ResetPassword from "./pages/ResetPassword/ResetPassword";
+import Categories from "./pages/Categories/Categories";
 
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
+import RoleProtectedRoute from "./components/ProtectedRoute/RoleProtectedRoute";
+
+const toolManagerRoles = ["ADMIN", "MANAGER", "SUPERVISOR", "TOOL_CONTROLLER"];
 
 function App() {
   return (
@@ -53,7 +59,24 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
 
             <Route path="/tools" element={<ToolsList />} />
-            <Route path="/tools/add" element={<AddTool />} />
+            <Route
+              path="/tools/add"
+              element={
+                <RoleProtectedRoute allowedRoles={toolManagerRoles}>
+                  <AddTool />
+                </RoleProtectedRoute>
+              }
+            />
+            <Route
+              path="/tools/:id/edit"
+              element={
+                <RoleProtectedRoute allowedRoles={toolManagerRoles}>
+                  <EditTool />
+                </RoleProtectedRoute>
+              }
+            />
+            <Route path="/tools/:id" element={<ViewTool />} />
+            <Route path="/categories" element={<Categories />} />
 
             <Route path="/transactions/issue" element={<IssueTool />} />
             <Route path="/transactions/return" element={<ReturnTool />} />

@@ -1,0 +1,414 @@
+
+.inventoryPage {
+  width: 100%;
+  min-height: 100%;
+  padding: 24px;
+  background: #f3f8fc;
+  color: #18344f;
+}
+
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.pageHeader h1 {
+  font-size: 27px;
+  margin: 0 0 8px;
+  color: #12345a;
+}
+
+.breadcrumb {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #008348;
+  font-weight: 600;
+}
+
+.addButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  background: #008348;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addButton:hover {
+  background: #006c3b;
+}
+
+.filterBar {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(130px, 1fr)) 42px;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.searchBox,
+.filterBar select {
+  height: 48px;
+  border: 1px solid #dce5ee;
+  border-radius: 7px;
+  background: white;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  color: #74889d;
+}
+
+.searchBox input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  color: #18344f;
+  background: transparent;
+}
+
+.filterBar select {
+  width: 100%;
+  padding: 0 12px;
+  color: #425b72;
+  outline: none;
+  cursor: pointer;
+}
+
+.refreshButton {
+  height: 48px;
+  border: 1px solid #dce5ee;
+  background: white;
+  color: #008348;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.tableContainer {
+  width: 100%;
+  overflow-x: auto;
+  background: white;
+  border: 1px solid #e0eaf2;
+  border-radius: 9px;
+}
+
+.inventoryTable {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.inventoryTable th {
+  padding: 15px;
+  background: #f8fbfd;
+  color: #24435f;
+  font-size: 13px;
+  font-weight: 700;
+  border-bottom: 1px solid #e1eaf1;
+  white-space: nowrap;
+}
+
+.inventoryTable td {
+  padding: 15px;
+  font-size: 13px;
+  border-bottom: 1px solid #edf1f5;
+  white-space: nowrap;
+}
+
+.inventoryTable tbody tr:hover {
+  background: #f8fbfd;
+}
+
+.toolId {
+  color: #315778;
+  font-weight: 600;
+}
+
+.statusBadge {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.available {
+  background: #dcf8eb;
+  color: #07864e;
+}
+
+.issued {
+  background: #dceeff;
+  color: #0872ce;
+}
+
+.maintenance {
+  background: #fff0d6;
+  color: #c47700;
+}
+
+.calibration {
+  background: #eee6ff;
+  color: #7041b5;
+}
+
+.missing,
+.scrapped {
+  background: #ffe2e2;
+  color: #d52e2e;
+}
+
+.expiredDate {
+  color: #d52e2e;
+  font-weight: 700;
+}
+
+.expiringDate {
+  color: #c47700;
+  font-weight: 700;
+}
+
+.actionCell {
+  position: relative;
+  text-align: center;
+}
+
+.actionButton {
+  border: none;
+  background: transparent;
+  color: #315778;
+  cursor: pointer;
+}
+
+.actionMenu {
+  position: absolute;
+  z-index: 10;
+  top: 38px;
+  right: 15px;
+  min-width: 135px;
+  padding: 6px;
+  background: white;
+  border: 1px solid #e0e8ef;
+  border-radius: 7px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.12);
+}
+
+
+.actionMenu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border: none;
+  background: white;
+  color: #315778;
+  cursor: pointer;
+  text-align: left;
+}
+
+.actionMenu button:hover {
+  background: #f1f6fa;
+}
+
+.actionMenu .deleteAction {
+  color: #d52e2e;
+}
+
+.emptyState {
+  text-align: center;
+  padding: 45px !important;
+  color: #8294a6;
+}
+
+.errorMessage {
+  padding: 12px;
+  margin-bottom: 15px;
+  background: #fff0f0;
+  color: #bd3030;
+  border-radius: 7px;
+}
+
+.errorMessage button {
+  margin-left: 12px;
+  cursor: pointer;
+}
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 5px;
+  color: #63788d;
+  font-size: 13px;
+}
+
+.pagination div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pagination button {
+  padding: 8px 13px;
+  background: white;
+  border: 1px solid #dce5ee;
+  border-radius: 5px;
+  color: #315778;
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+
+/* Modal background */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+}
+
+/* Modal container */
+.deleteModal {
+  width: 100%;
+  max-width: 420px;
+  background: #ffffff;
+  padding: 30px;
+  border-radius: 14px;
+  text-align: center;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+  animation: modalFadeIn 0.2s ease;
+}
+
+.deleteIcon {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deleteModal h2 {
+  margin: 0 0 12px;
+  color: #12345a;
+  font-size: 21px;
+}
+
+.deleteModal p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.warningText {
+  color: #dc2626 !important;
+  font-size: 13px !important;
+}
+
+.modalActions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.cancelButton,
+.confirmDeleteButton {
+  padding: 11px 20px;
+  border-radius: 7px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+}
+
+.cancelButton {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.confirmDeleteButton {
+  background: #dc2626;
+  color: white;
+}
+
+.confirmDeleteButton:hover {
+  background: #b91c1c;
+}
+
+.cancelButton:disabled,
+.confirmDeleteButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+@media (max-width: 900px) {
+  .filterBar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .searchBox {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .inventoryPage {
+    padding: 14px;
+  }
+
+  .pageHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .filterBar {
+    grid-template-columns: 1fr;
+  }
+
+  .pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pagination div {
+    flex-wrap: wrap;
+  }
+}
