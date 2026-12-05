@@ -323,26 +323,32 @@ const closeDeleteModal = () => {
             <tr>
               <th>Tool ID</th>
               <th>Tool Name</th>
+              <th>Part Number</th>
+              <th>Serial Number</th>
               <th>Category</th>
+              <th>Manufacturer</th>
               <th>Simulator</th>
+              <th>Condition</th>
               <th>Status</th>
-              <th>Notes</th>
+              <th>Purchase Date</th>
               <th>Calibration Due</th>
               <th>Location</th>
+              <th>Notes</th>
+              <th>QR Code</th>
               <th>Actions</th>
             </tr>
           </thead>
-
+          
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan="9" className={styles.emptyState}>
+                <td colSpan="15" className={styles.emptyState}>
                   Loading inventory...
                 </td>
               </tr>
             ) : tools.length === 0 ? (
               <tr>
-                <td colSpan="9" className={styles.emptyState}>
+                <td colSpan="15" className={styles.emptyState}>
                   No tools found.
                 </td>
               </tr>
@@ -353,9 +359,21 @@ const closeDeleteModal = () => {
 
                   <td>{tool.tool_name}</td>
 
+                  <td>{tool.part_number || "—"}</td>
+
+                  <td>{tool.serial_number || "—"}</td>
+
                   <td>{tool.category_name || "Uncategorized"}</td>
 
+                  <td>{tool.manufacturer || "—"}</td>
+
                   <td>{tool.simulator_code || "—"}</td>
+
+                  <td>
+                    {tool.condition_status
+                      ? tool.condition_status.replaceAll("_", " ")
+                      : "—"}
+                  </td>
 
                   <td>
                     <span
@@ -363,10 +381,12 @@ const closeDeleteModal = () => {
                         tool.status
                       )}`}
                     >
-                      {tool.status.replace("_", " ")}
+                      {tool.status ? tool.status.replaceAll("_", " ") : "—"}
                     </span>
                   </td>
-                  <td title={tool.notes}>{tool.notes || "—"}</td>
+
+                  <td>{formatDate(tool.purchase_date)}</td>
+
                   <td>
                     <span
                       className={getCalibrationClass(
@@ -379,8 +399,11 @@ const closeDeleteModal = () => {
 
                   <td>{tool.location || "—"}</td>
 
+                  <td title={tool.notes || ""}>{tool.notes || "—"}</td>
+
+                  <td>{tool.qr_code ? "Generated" : "—"}</td>
+
                   <td className={styles.actionCell}>
-                    {/* Three dots button */}
                     <button
                       type="button"
                       className={styles.actionButton}
@@ -395,14 +418,12 @@ const closeDeleteModal = () => {
                       <MoreHorizontal size={20} />
                     </button>
 
-                    {/* Dropdown menu */}
                     {openMenu === tool.id && (
                       <div
                         ref={menuRef}
                         className={styles.actionMenu}
                         onMouseDown={(e) => e.stopPropagation()}
                       >
-                        {/* View */}
                         <button
                           type="button"
                           onClick={() => {
@@ -414,7 +435,6 @@ const closeDeleteModal = () => {
                           View
                         </button>
 
-                        {/* Edit and Delete */}
                         {canManageTools && (
                           <>
                             <button

@@ -13,10 +13,6 @@ import AddTool from "./pages/Tools/AddTool";
 import EditTool from "./pages/Tools/EditTool";
 import ViewTool from "./pages/Tools/ViewTool";
 
-import IssueTool from "./pages/Transactions/IssueTool";
-import ReturnTool from "./pages/Transactions/ReturnTool";
-import TransactionHistory from "./pages/Transactions/TransactionHistory";
-
 import Calibration from "./pages/Calibration/Calibration";
 import Maintenance from "./pages/Maintenance/Maintenance";
 import Simulators from "./pages/Simulators/Simulators";
@@ -24,7 +20,7 @@ import Simulators from "./pages/Simulators/Simulators";
 import WorkOrders from "./pages/WorkOrders/WorkerOrders";
 import WorkOrderDetails from "./pages/WorkOrders/WorkOrderDetails";
 
-import Reports from "./pages/Reports/Reports";
+// import Reports from "./pages/Reports/Reports";
 import Users from "./pages/Users/Users";
 import Settings from "./pages/Settings/Settings";
 import Profile from "./pages/Profile/Profile";
@@ -35,6 +31,8 @@ import Categories from "./pages/Categories/Categories";
 
 import ProtectedRoute from "./components/ProtectedRoute/ProtectedRoute";
 import RoleProtectedRoute from "./components/ProtectedRoute/RoleProtectedRoute";
+import SimulatorDetails from "./pages/Simulators/SimulatorDetails";
+import Transactions from "./pages/Transactions/Transactions";
 
 const toolManagerRoles = ["ADMIN", "MANAGER", "SUPERVISOR", "TOOL_CONTROLLER"];
 
@@ -78,18 +76,17 @@ function App() {
             <Route path="/tools/:id" element={<ViewTool />} />
             <Route path="/categories" element={<Categories />} />
 
-            <Route path="/transactions/issue" element={<IssueTool />} />
-            <Route path="/transactions/return" element={<ReturnTool />} />
-            <Route path="/transactions" element={<TransactionHistory />} />
+            <Route path="/transactions" element={<Transactions />} />
 
             <Route path="/calibration" element={<Calibration />} />
             <Route path="/maintenance" element={<Maintenance />} />
             <Route path="/simulators" element={<Simulators />} />
+            <Route path="/simulators/:id" element={<SimulatorDetails />} />
 
             <Route path="/work-orders" element={<WorkOrders />} />
             <Route path="/work-orders/:id" element={<WorkOrderDetails />} />
 
-            <Route path="/reports" element={<Reports />} />
+            {/* <Route path="/reports" element={<Reports />} /> */}
             <Route path="/users" element={<Users />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/profile" element={<Profile />} />

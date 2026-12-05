@@ -25,7 +25,7 @@ const navigation = [
   { label: "Maintenance", icon: Settings, to: "/maintenance" },
   { label: "Simulators", icon: Plane, to: "/simulators" },
   { label: "Work Orders", icon: ClipboardList, to: "/work-orders" },
-  { label: "Reports", icon: FileText, to: "/reports" },
+  // { label: "Reports", icon: FileText, to: "/reports" },
   { label: "Users", icon: Users, to: "/users" },
   { label: "Settings", icon: Cog, to: "/settings" },
 ];

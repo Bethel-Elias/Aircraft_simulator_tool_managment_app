@@ -122,12 +122,20 @@ CREATE TABLE IF NOT EXISTS simulators (
     INDEX idx_simulator_type (simulator_type)
 );
 
-
 CREATE TABLE IF NOT EXISTS tool_transactions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
 
     tool_id INT NOT NULL,
-    technician_id INT NOT NULL,
+
+    -- Assigned technician (can be NULL)
+    technician_id INT NULL,
+
+    -- User who reported/recorded the transaction
+    reported_by INT NOT NULL,
+
+    -- User who processed the return
+    returned_by INT NULL,
+
     simulator_id INT,
 
     from_location VARCHAR(150),
@@ -152,26 +160,46 @@ CREATE TABLE IF NOT EXISTS tool_transactions (
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
+    -- Tool relationship
     CONSTRAINT fk_transaction_tool
         FOREIGN KEY (tool_id)
         REFERENCES tools(id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
+    -- Assigned technician relationship
     CONSTRAINT fk_transaction_technician
         FOREIGN KEY (technician_id)
         REFERENCES users(id)
         ON UPDATE CASCADE
         ON DELETE RESTRICT,
 
+    -- User who reported the transaction
+    CONSTRAINT fk_transaction_reporter
+        FOREIGN KEY (reported_by)
+        REFERENCES users(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    -- User who processed the return
+    CONSTRAINT fk_transaction_returner
+        FOREIGN KEY (returned_by)
+        REFERENCES users(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    -- Simulator relationship
     CONSTRAINT fk_transaction_simulator
         FOREIGN KEY (simulator_id)
         REFERENCES simulators(id)
         ON UPDATE CASCADE
         ON DELETE SET NULL,
 
+    -- Indexes
     INDEX idx_transaction_tool (tool_id),
     INDEX idx_transaction_technician (technician_id),
+    INDEX idx_transaction_reporter (reported_by),
+    INDEX idx_transaction_returner (returned_by),
     INDEX idx_transaction_simulator (simulator_id),
     INDEX idx_transaction_type (transaction_type),
     INDEX idx_transaction_date (created_at)
@@ -351,6 +379,37 @@ CREATE TABLE IF NOT EXISTS work_order_tools (
 
     INDEX idx_wot_tool (tool_id)
 );
+
+CREATE TABLE IF NOT EXISTS work_order_assignments (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    work_order_id INT NOT NULL,
+    technician_id INT NOT NULL,
+    assigned_by INT,
+    assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_woa_work_order
+        FOREIGN KEY (work_order_id)
+        REFERENCES work_orders(id)
+        ON UPDATE CASCADE
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_woa_technician
+        FOREIGN KEY (technician_id)
+        REFERENCES users(id)
+        ON UPDATE CASCADE
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_woa_assigned_by
+        FOREIGN KEY (assigned_by)
+        REFERENCES users(id)
+        ON UPDATE CASCADE
+        ON DELETE SET NULL,
+
+    UNIQUE KEY unique_work_order_technician
+        (work_order_id, technician_id),
+
+    INDEX idx_woa_technician (technician_id)
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS audit_logs (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

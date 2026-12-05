@@ -505,7 +505,614 @@
   color: #8294a8;
   text-align: center;
   font-size: 10px;
+
 }
+
+
+/* Simulator Overview */
+
+.simulatorOverview {
+  margin: 24px 0;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e2ebf2;
+  border-radius: 12px;
+}
+
+.simulatorOverviewHeading {
+  margin-bottom: 18px;
+}
+
+.simulatorOverviewHeading h2 {
+  margin: 0 0 6px;
+  color: #12345a;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.simulatorOverviewHeading p {
+  margin: 0;
+  color: #71869a;
+  font-size: 13px;
+}
+
+.simulatorStatsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.simulatorStatCard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 17px;
+  background: #f8fafc;
+  border: 1px solid #e8eef3;
+  border-radius: 10px;
+}
+
+.simulatorStatIcon {
+  width: 47px;
+  height: 47px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+}
+
+.simulatorGreen {
+  color: #008348;
+  background: #e2f6eb;
+}
+
+.simulatorBlue {
+  color: #1454dc;
+  background: #e8efff;
+}
+
+.simulatorOrange {
+  color: #d97706;
+  background: #fff3dc;
+}
+
+.simulatorRed {
+  color: #dc2626;
+  background: #ffe9e9;
+}
+
+.simulatorStatCard span {
+  display: block;
+  margin-bottom: 6px;
+  color: #71869a;
+  font-size: 12px;
+}
+
+.simulatorStatCard strong {
+  display: block;
+  color: #12345a;
+  font-size: 23px;
+  font-weight: 750;
+}
+
+.loadingState {
+  padding: 30px 15px;
+  text-align: center;
+  color: #71869a;
+  font-size: 14px;
+}
+
+.maintenance {
+  color: #d97706;
+  background: #fff3dc;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.outOfService {
+  color: #dc2626;
+  background: #ffe9e9;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.operational {
+  white-space: nowrap;
+}
+
+.simulatorError {
+  padding: 12px;
+  margin-top: 10px;
+  color: #c62828;
+  background: #fff0f0;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+
+/* Simulator Fleet - No Horizontal Scroll */
+
+.fleetPanel {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.fleetPanel .tableWrapper {
+  width: 100%;
+  overflow: hidden;
+}
+
+.fleetPanel .table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+/* Column widths */
+
+.fleetPanel .table th:nth-child(1),
+.fleetPanel .table td:nth-child(1) {
+  width: 22%;
+}
+
+.fleetPanel .table th:nth-child(2),
+.fleetPanel .table td:nth-child(2) {
+  width: 34%;
+}
+
+.fleetPanel .table th:nth-child(3),
+.fleetPanel .table td:nth-child(3) {
+  width: 22%;
+}
+
+.fleetPanel .table th:nth-child(4),
+.fleetPanel .table td:nth-child(4) {
+  width: 22%;
+}
+
+/* Cell spacing */
+
+.fleetPanel .table th,
+.fleetPanel .table td {
+  padding: 12px 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Status labels */
+
+.fleetPanel .operational,
+.fleetPanel .maintenance,
+.fleetPanel .outOfService {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  white-space: nowrap;
+  font-size: 11px;
+  padding: 5px 6px;
+}
+
+.fleetPanel .statusDot {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  flex-shrink: 0;
+}
+
+/* piechart */
+.chartContent {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.pieChartWrapper {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+}
+
+.chartCenter {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.chartCenter strong {
+  font-size: 25px;
+  font-weight: 700;
+}
+
+.chartCenter span {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.chartLegend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.legendItem,
+.legendLabel,
+.legendValue {
+  display: flex;
+  align-items: center;
+}
+
+.legendItem {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.legendLabel {
+  gap: 8px;
+  font-size: 13px;
+}
+
+.legendDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legendValue {
+  gap: 10px;
+}
+
+.legendValue strong {
+  font-size: 13px;
+}
+
+.legendValue span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.emptyState {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #64748b;
+}
+
+
+/* ==========================================
+   CALIBRATION OVERVIEW
+========================================== */
+
+.calibrationOverview {
+  margin-top: 28px;
+  padding: 22px;
+  border: 1px solid #e5edf3;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.calibrationHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.calibrationHeading h2 {
+  margin: 0;
+  color: #17365d;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.calibrationHeading p {
+  margin: 6px 0 0;
+  color: #8090a5;
+  font-size: 13px;
+}
+
+.calibrationActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.calibrationRefresh {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid #e1e9f0;
+  border-radius: 7px;
+  background: white;
+  color: #52657f;
+  cursor: pointer;
+}
+
+.calibrationViewAll {
+  padding: 9px 15px;
+  border: none;
+  border-radius: 7px;
+  background: #00875a;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.calibrationViewAll:hover {
+  background: #006d49;
+}
+
+.calibrationStatsGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.calibrationStatCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #e8eef3;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.calibrationStatIcon {
+  display: grid;
+  flex-shrink: 0;
+  width: 43px;
+  height: 43px;
+  place-items: center;
+  border-radius: 9px;
+}
+
+.calibrationGreen {
+  background: #e0f5eb;
+  color: #00875a;
+}
+
+.calibrationValid {
+  background: #dcfce9;
+  color: #16a34a;
+}
+
+.calibrationOrange {
+  background: #fff1cf;
+  color: #d97706;
+}
+
+.calibrationRed {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.calibrationFailed {
+  background: #fce7f3;
+  color: #be185d;
+}
+
+.calibrationStatInfo {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.calibrationStatInfo span {
+  color: #71839b;
+  font-size: 12px;
+}
+
+.calibrationStatInfo strong {
+  color: #17365d;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.calibrationError {
+  margin-bottom: 15px;
+  padding: 10px 13px;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+.calibrationRefresh:hover:not(:disabled) {
+  border-color: #00875a;
+  background: #f0fdf7;
+  color: #00875a;
+}
+
+
+/* Dashboard section heading with refresh button */
+.overviewHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.overviewHeaderText {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.overviewHeaderText h2,
+.overviewHeaderText h3 {
+  margin: 0;
+  color: #17365d;
+  font-weight: 700;
+}
+
+.overviewHeaderText p {
+  margin: 0;
+  color: #71839b;
+  font-size: 13px;
+}
+
+.refreshButton {
+  display: inline-flex;
+  flex: 0 0 38px;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid #dce6ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #526b85;
+  cursor: pointer;
+}
+
+.refreshButton:hover:not(:disabled) {
+  border-color: #00875a;
+  background: #f0fdf7;
+  color: #00875a;
+}
+
+.refreshButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spinning svg {
+  animation: refreshSpin 0.8s linear infinite;
+}
+
+@keyframes refreshSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.panelHeader {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.panelHeaderContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.panelHeaderContent h3 {
+  margin: 0;
+}
+
+.panelHeaderContent p {
+  margin: 8px 0 0;
+}
+
+.panelHeader .refreshButton {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.statusOverviewHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.statusOverviewHeading h2 {
+  margin: 0;
+}
+
+.statusOverviewHeading .refreshButton {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1100px) {
+  .calibrationStatsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .calibrationStatsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .calibrationOverview {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 400px) {
+  .calibrationStatsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .chartContent {
+    flex-direction: column;
+  }
+
+  .pieChartWrapper {
+    width: 100%;
+  }
+
+  .chartLegend {
+    width: 100%;
+  }
+}
+
+
+@media (max-width: 1100px) {
+  .simulatorStatsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .simulatorOverview {
+    padding: 15px;
+  }
+
+  .simulatorStatsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 /* ========================================
    MEDIUM DESKTOP SCREENS
