@@ -121,6 +121,9 @@ export default function WorkOrders() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  const [completionTarget, setCompletionTarget] = useState(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState(null);
+
   // ========================================
   // LOAD DATA
   // ========================================
@@ -319,19 +322,78 @@ export default function WorkOrders() {
   // ========================================
   // CHANGE STATUS
   // ========================================
+  // const handleStatusChange = async (item, status) => {
+  //   setActiveMenu(null);
+
+  //   try {
+  //     await workOrderService.updateStatus(item.id, status);
+
+  //     setNotice("Work order status updated.");
+
+  //     await loadData();
+  //   } catch (err) {
+  //     setNotice(getError(err));
+  //   }
+  // };
+  // ========================================
+  // CHANGE WORK ORDER STATUS
+  // ========================================
 
   const handleStatusChange = async (item, status) => {
     setActiveMenu(null);
 
-    try {
-      await workOrderService.updateStatus(item.id, status);
+    // Ask for confirmation before completing.
+    if (status === "COMPLETED") {
+      setCompletionTarget(item);
+      return;
+    }
 
-      setNotice("Work order status updated.");
+    await updateWorkOrderStatus(item, status);
+  };
+
+  // Perform the actual status update.
+  const updateWorkOrderStatus = async (item, status) => {
+    if (updatingStatusId) return;
+
+    setUpdatingStatusId(item.id);
+    setNotice("");
+
+    try {
+      const response = await workOrderService.updateStatus(item.id, status);
+
+      const updatedOrder = response?.data?.data ?? response?.data ?? response;
 
       await loadData();
+
+      if (status === "COMPLETED") {
+        const simulatorStatus = updatedOrder?.simulator_status;
+
+        if (simulatorStatus === "OPERATIONAL") {
+          setNotice(
+            "Work order completed successfully. Simulator returned to OPERATIONAL."
+          );
+        } else {
+          setNotice(
+            "Work order completed successfully. Simulator status was checked by the server."
+          );
+        }
+      } else {
+        setNotice("Work order status updated successfully.");
+      }
+
+      setCompletionTarget(null);
     } catch (err) {
       setNotice(getError(err));
+    } finally {
+      setUpdatingStatusId(null);
     }
+  };
+
+  // Confirm work order completion.
+  const confirmCompletion = async () => {
+    if (!completionTarget) return;
+
+    await updateWorkOrderStatus(completionTarget, "COMPLETED");
   };
 
   // ========================================
@@ -1156,6 +1218,67 @@ export default function WorkOrders() {
                 disabled={saving}
               >
                 {saving ? "Deleting..." : "Delete Work Order"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* COMPLETE WORK ORDER CONFIRMATION */}
+
+      {completionTarget && (
+        <div className={styles.overlay}>
+          <div className={styles.modal}>
+            <div className={styles.modalHeader}>
+              <div>
+                <h2>Complete Work Order?</h2>
+
+                <p>
+                  Are you sure you want to complete{" "}
+                  <strong>{completionTarget.work_order_number}</strong>?
+                </p>
+              </div>
+
+              <button
+                type="button"
+                className={styles.iconButton}
+                onClick={() => setCompletionTarget(null)}
+                disabled={updatingStatusId !== null}
+              >
+                <X size={19} />
+              </button>
+            </div>
+
+            <div className={styles.descriptionBlock}>
+              <p>
+                Once completed, the system will check whether other unresolved
+                work orders exist for this simulator.
+              </p>
+
+              <p>
+                If no unresolved work orders remain, the simulator will
+                automatically return to OPERATIONAL.
+              </p>
+            </div>
+
+            <div className={styles.modalActions}>
+              <button
+                type="button"
+                className={styles.secondaryButton}
+                onClick={() => setCompletionTarget(null)}
+                disabled={updatingStatusId !== null}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className={styles.primaryButton}
+                onClick={confirmCompletion}
+                disabled={updatingStatusId !== null}
+              >
+                {updatingStatusId !== null
+                  ? "Completing..."
+                  : "Confirm Completion"}
               </button>
             </div>
           </div>

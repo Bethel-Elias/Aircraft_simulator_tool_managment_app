@@ -122,6 +122,34 @@ CREATE TABLE IF NOT EXISTS simulators (
     INDEX idx_simulator_type (simulator_type)
 );
 
+CREATE TABLE IF NOT EXISTS simulator_status_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+
+    simulator_id INT NOT NULL,
+
+    previous_status VARCHAR(30) NOT NULL,
+    new_status VARCHAR(30) NOT NULL,
+
+    changed_by INT NULL,
+
+    reason TEXT NULL,
+
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_simulator_history_simulator
+        FOREIGN KEY (simulator_id)
+        REFERENCES simulators(id)
+        ON DELETE RESTRICT,
+
+    CONSTRAINT fk_simulator_history_user
+        FOREIGN KEY (changed_by)
+        REFERENCES users(id)
+        ON DELETE SET NULL,
+
+    INDEX idx_simulator_history_simulator (simulator_id),
+    INDEX idx_simulator_history_changed_at (changed_at)
+);
+
 CREATE TABLE IF NOT EXISTS tool_transactions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
 
@@ -410,40 +438,6 @@ CREATE TABLE IF NOT EXISTS work_order_assignments (
 
     INDEX idx_woa_technician (technician_id)
 ) ENGINE=InnoDB;
-
-CREATE TABLE IF NOT EXISTS audit_logs (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-
-    user_id INT,
-
-    action VARCHAR(100) NOT NULL,
-
-    entity_type VARCHAR(100),
-
-    entity_id INT,
-
-    old_value JSON,
-
-    new_value JSON,
-
-    ip_address VARCHAR(45),
-
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-    CONSTRAINT fk_audit_user
-        FOREIGN KEY (user_id)
-        REFERENCES users(id)
-        ON UPDATE CASCADE
-        ON DELETE SET NULL,
-
-    INDEX idx_audit_user (user_id),
-    INDEX idx_audit_entity (
-        entity_type,
-        entity_id
-    ),
-    INDEX idx_audit_action (action),
-    INDEX idx_audit_date (created_at)
-);
 
 CREATE TABLE IF NOT EXISTS notifications (
     id INT AUTO_INCREMENT PRIMARY KEY,

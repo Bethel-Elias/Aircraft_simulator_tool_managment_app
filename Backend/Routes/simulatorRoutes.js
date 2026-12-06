@@ -17,6 +17,7 @@ const canManageSimulators = authorizeRoles(
 
 // View simulators
 router.get("/", simulatorController.getSimulators);
+router.get("/:id/status-history", simulatorController.getSimulatorStatusHistory);
 router.get("/:id", simulatorController.getSimulator);
 router.get("/:id/work-orders", simulatorController.getSimulatorWorkOrders);
 

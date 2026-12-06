@@ -219,6 +219,7 @@ exports.update = async (req, res) => {
       system_name: system_name?.trim() || null,
       task_description: task_description?.trim() || null,
       priority,
+      updated_by: req.user.id,
     });
 
     return res.status(200).json({
@@ -315,15 +316,12 @@ exports.updateStatus = async (req, res) => {
       });
     }
 
-    const record = await workOrderModel.updateStatus(id, status);
+    const record = await workOrderModel.updateStatus(id, status, req.user.id);
 
     return res.status(200).json({
       success: true,
       message: "Work order status updated successfully",
-      data: {
-        id,
-        status: record.status,
-      },
+      data: record,
     });
   } catch (error) {
     return handleError(res, error, "Failed to update work order status");

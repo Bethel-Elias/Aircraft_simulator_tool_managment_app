@@ -52,6 +52,8 @@ const workOrderService = {
     const response = await api.delete(`/work-orders/${id}`);
     return response.data;
   },
+
 };
+
 
 export default workOrderService;

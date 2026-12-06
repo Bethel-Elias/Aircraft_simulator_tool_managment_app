@@ -35,6 +35,12 @@ const simulatorService = {
     const response = await api.get(`/simulators/${id}/work-orders`);
     return response.data;
   },
+
+  // getStatusHistory: (id) => api.get(`/simulators/${id}/status-history`),
+  getStatusHistory: async (id) => {
+    const response = await api.get(`/simulators/${id}/status-history`);
+    return response.data;
+  },
 };
 
 export default simulatorService;

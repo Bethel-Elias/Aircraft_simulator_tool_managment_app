@@ -159,10 +159,57 @@ const updateSimulator = async (req, res) => {
   }
 };
 
+// const changeSimulatorStatus = async (req, res) => {
+//   try {
+//     const id = Number(req.params.id);
+//     const { status } = req.body;
+
+//     if (!allowedStatuses.includes(status)) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid simulator status",
+//       });
+//     }
+
+//     const existing = await simulatorModel.getById(id);
+
+//     if (!existing) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Simulator not found",
+//       });
+//     }
+
+//     const simulator = await simulatorModel.updateStatus(id, status);
+
+//     return res.status(200).json({
+//       success: true,
+//       message: "Simulator status updated successfully",
+//       data: {
+//         id,
+//         status: simulator.status,
+//       },
+//     });
+//   } catch (error) {
+//     console.error("Update simulator status error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Failed to update simulator status",
+//     });
+//   }
+// };
 const changeSimulatorStatus = async (req, res) => {
   try {
     const id = Number(req.params.id);
-    const { status } = req.body;
+    const { status, reason } = req.body;
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid simulator ID",
+      });
+    }
 
     if (!allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -180,22 +227,32 @@ const changeSimulatorStatus = async (req, res) => {
       });
     }
 
-    const simulator = await simulatorModel.updateStatus(id, status);
+    if (existing.status === status) {
+      return res.status(200).json({
+        success: true,
+        message: "Simulator already has this status",
+        data: existing,
+      });
+    }
+
+    const simulator = await simulatorModel.updateStatus(
+      id,
+      status,
+      req.user.id,
+      reason
+    );
 
     return res.status(200).json({
       success: true,
       message: "Simulator status updated successfully",
-      data: {
-        id,
-        status: simulator.status,
-      },
+      data: simulator,
     });
   } catch (error) {
     console.error("Update simulator status error:", error);
 
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
-      message: "Failed to update simulator status",
+      message: error.message || "Failed to update simulator status",
     });
   }
 };
@@ -266,12 +323,49 @@ const getSimulatorWorkOrders = async (req, res) => {
   }
 };
 
+const getSimulatorStatusHistory = async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid simulator ID",
+      });
+    }
+
+    const existing = await simulatorModel.getById(id);
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Simulator not found",
+      });
+    }
+
+    const history = await simulatorModel.getStatusHistory(id);
+
+    return res.status(200).json({
+      success: true,
+      data: history,
+    });
+  } catch (error) {
+    console.error("Get simulator status history error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve simulator status history",
+    });
+  }
+};
+
 module.exports = {
   getSimulators,
   getSimulator,
   createSimulator,
   updateSimulator,
   changeSimulatorStatus,
+  getSimulatorStatusHistory,
   deleteSimulator,
   getSimulatorWorkOrders,
 };

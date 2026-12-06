@@ -69,6 +69,67 @@ const replaceAssignments = async (
   );
 };
 
+
+// SYNCHRONIZE SIMULATOR STATUS + HISTORY
+const syncSimulatorStatus = async (
+  connection,
+  simulatorId,
+  newStatus,
+  changedBy,
+  reason
+) => {
+  if (!simulatorId) return;
+
+  const [simulators] = await connection.execute(
+    `SELECT id, status
+     FROM simulators
+     WHERE id = ?
+     FOR UPDATE`,
+    [simulatorId]
+  );
+
+  if (!simulators.length) return;
+
+  const previousStatus = simulators[0].status;
+
+  // Preserve AOG. Work-order operations must not
+  // automatically change an AOG simulator.
+  if (previousStatus === "AOG") {
+    return;
+  }
+
+  // Only change OPERATIONAL to MAINTENANCE.
+  if (newStatus === "MAINTENANCE" && previousStatus !== "OPERATIONAL") {
+    return;
+  }
+
+  // Only change MAINTENANCE to OPERATIONAL.
+  if (newStatus === "OPERATIONAL" && previousStatus !== "MAINTENANCE") {
+    return;
+  }
+
+  // Avoid duplicate history records.
+  if (previousStatus === newStatus) return;
+
+  await connection.execute(
+    `UPDATE simulators
+     SET status = ?
+     WHERE id = ?`,
+    [newStatus, simulatorId]
+  );
+
+  await connection.execute(
+    `INSERT INTO simulator_status_history (
+       simulator_id,
+       previous_status,
+       new_status,
+       changed_by,
+       reason
+     ) VALUES (?, ?, ?, ?, ?)`,
+    [simulatorId, previousStatus, newStatus, changedBy || null, reason || null]
+  );
+};
+
 // Get assigned technicians for one work order.
 const getAssignedTechnicians = async (workOrderId) => {
   return query(
@@ -97,6 +158,7 @@ const getAll = async () => {
         w.simulator_id,
         s.simulator_code,
         s.simulator_type,
+        s.status AS simulator_status,
         s.location AS simulator_location,
         w.created_by,
         creator.full_name AS created_by_name,
@@ -132,6 +194,7 @@ const getById = async (id) => {
         w.simulator_id,
         s.simulator_code,
         s.simulator_type,
+        s.status AS simulator_status,
         s.location AS simulator_location,
         w.created_by,
         creator.full_name AS created_by_name,
@@ -162,21 +225,23 @@ const getById = async (id) => {
 
 // Create work order, optionally with multiple technicians.
 const create = async (data) => {
-  const technicianIds = [...new Set((data.technician_ids || []).map(Number))];
+  const technicianIds = [
+    ...new Set((data.technician_ids || []).map(Number)),
+  ];
 
   const id = await withTransaction(async (connection) => {
     await validateTechnicians(connection, technicianIds);
 
     const [result] = await connection.execute(
       `INSERT INTO work_orders (
-          work_order_number,
-          simulator_id,
-          created_by,
-          assigned_to,
-          system_name,
-          task_description,
-          priority,
-          status
+         work_order_number,
+         simulator_id,
+         created_by,
+         assigned_to,
+         system_name,
+         task_description,
+         priority,
+         status
        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'OPEN')`,
       [
         `TEMP-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -190,11 +255,12 @@ const create = async (data) => {
     );
 
     const workOrderId = result.insertId;
+
     const year = new Date().getFullYear();
-    const workOrderNumber = `WO-${year}-${String(workOrderId).padStart(
-      5,
-      "0"
-    )}`;
+
+    const workOrderNumber = `WO-${year}-${String(
+      workOrderId
+    ).padStart(5, "0")}`;
 
     await connection.execute(
       `UPDATE work_orders
@@ -210,6 +276,16 @@ const create = async (data) => {
       data.created_by
     );
 
+    // A newly created OPEN work order puts an operational
+    // simulator under maintenance.
+    await syncSimulatorStatus(
+      connection,
+      data.simulator_id,
+      "MAINTENANCE",
+      data.created_by,
+      `Simulator placed under maintenance after work order ${workOrderNumber} was created.`
+    );
+
     return workOrderId;
   });
 
@@ -218,22 +294,123 @@ const create = async (data) => {
 
 // Update work order.
 const update = async (id, data) => {
-  await query(
-    `UPDATE work_orders
-     SET
-        simulator_id = ?,
-        system_name = ?,
-        task_description = ?,
-        priority = ?
-     WHERE id = ?`,
-    [
-      data.simulator_id,
-      data.system_name || null,
-      data.task_description || null,
-      data.priority,
-      id,
-    ]
-  );
+  await withTransaction(async (connection) => {
+    // Lock the work order.
+    const [workOrders] = await connection.execute(
+      `SELECT
+         id,
+         work_order_number,
+         simulator_id,
+         status
+       FROM work_orders
+       WHERE id = ?
+       FOR UPDATE`,
+      [id]
+    );
+
+    if (!workOrders.length) {
+      const error = new Error("Work order not found.");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const workOrder = workOrders[0];
+
+    // Closed work orders cannot be edited.
+    if (["COMPLETED", "CANCELLED"].includes(workOrder.status)) {
+      const error = new Error("Closed work orders cannot be edited.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const oldSimulatorId = Number(workOrder.simulator_id);
+    const newSimulatorId = Number(data.simulator_id);
+
+    // Lock both simulator records in a consistent order.
+    const simulatorIds = [
+      ...new Set([oldSimulatorId, newSimulatorId]),
+    ].sort((a, b) => a - b);
+
+    const placeholders = simulatorIds.map(() => "?").join(", ");
+
+    const [simulators] = await connection.execute(
+      `SELECT id, status
+       FROM simulators
+       WHERE id IN (${placeholders})
+       ORDER BY id
+       FOR UPDATE`,
+      simulatorIds
+    );
+
+    if (simulators.length !== simulatorIds.length) {
+      const error = new Error("One or more simulators were not found.");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    // Update the work order.
+    await connection.execute(
+      `UPDATE work_orders
+       SET
+         simulator_id = ?,
+         system_name = ?,
+         task_description = ?,
+         priority = ?
+       WHERE id = ?`,
+      [
+        newSimulatorId,
+        data.system_name || null,
+        data.task_description || null,
+        data.priority,
+        id,
+      ]
+    );
+
+    // If the simulator was not changed, no synchronization is needed.
+    if (oldSimulatorId === newSimulatorId) {
+      return;
+    }
+
+    // ======================================
+    // SYNCHRONIZE ORIGINAL SIMULATOR
+    // ======================================
+
+    const [remainingOrders] = await connection.execute(
+      `SELECT id
+       FROM work_orders
+       WHERE simulator_id = ?
+         AND status NOT IN ('COMPLETED', 'CANCELLED')
+       LIMIT 1`,
+      [oldSimulatorId]
+    );
+
+    // Only release the original simulator if no unresolved
+    // work orders remain. AOG is protected by the helper.
+    if (remainingOrders.length === 0) {
+      await syncSimulatorStatus(
+        connection,
+        oldSimulatorId,
+        "OPERATIONAL",
+        data.updated_by,
+        `Simulator released after work order ${workOrder.work_order_number} was moved to another simulator.`
+      );
+    }
+
+    // ======================================
+    // SYNCHRONIZE NEW SIMULATOR
+    // ======================================
+
+    // The new simulator must be under maintenance
+    // because it now has an unresolved work order.
+    // Existing AOG status is preserved.
+    await syncSimulatorStatus(
+      connection,
+      newSimulatorId,
+      "MAINTENANCE",
+      data.updated_by,
+      `Simulator placed under maintenance after work order ${workOrder.work_order_number} was transferred to it.`
+    );
+  });
 
   return getById(id);
 };
@@ -245,19 +422,81 @@ const remove = async (id) => {
   return result.affectedRows > 0;
 };
 
-// Change status.
-const updateStatus = async (id, status) => {
-  await query(
-    `UPDATE work_orders
-     SET
-        status = ?,
-        completed_at = CASE
-          WHEN ? = 'COMPLETED' THEN CURRENT_TIMESTAMP
-          ELSE NULL
-        END
-     WHERE id = ?`,
-    [status, status, id]
-  );
+// CHANGE WORK ORDER STATUS + SIMULATOR STATUS
+const updateStatus = async (id, status, changedBy) => {
+  await withTransaction(async (connection) => {
+    // Lock work order.
+    const [workOrders] = await connection.execute(
+      `SELECT
+         id,
+         work_order_number,
+         simulator_id,
+         status
+       FROM work_orders
+       WHERE id = ?
+       FOR UPDATE`,
+      [id]
+    );
+
+    if (!workOrders.length) {
+      const error = new Error("Work order not found.");
+      error.statusCode = 404;
+      throw error;
+    }
+
+    const workOrder = workOrders[0];
+
+    // Update work-order status.
+    await connection.execute(
+      `UPDATE work_orders
+       SET
+         status = ?,
+         completed_at = CASE
+           WHEN ? = 'COMPLETED' THEN CURRENT_TIMESTAMP
+           ELSE NULL
+         END
+       WHERE id = ?`,
+      [status, status, id]
+    );
+
+    if (!workOrder.simulator_id) return;
+
+    // Active work orders require maintenance status.
+    if (["OPEN", "IN_PROGRESS", "ON_HOLD"].includes(status)) {
+      await syncSimulatorStatus(
+        connection,
+        workOrder.simulator_id,
+        "MAINTENANCE",
+        changedBy,
+        `Simulator placed under maintenance because work order ${workOrder.work_order_number} is ${status}.`
+      );
+
+      return;
+    }
+
+    // For COMPLETED or CANCELLED, check other unresolved work orders.
+    const [unresolvedOrders] = await connection.execute(
+      `SELECT id
+       FROM work_orders
+       WHERE simulator_id = ?
+         AND id <> ?
+         AND status NOT IN ('COMPLETED', 'CANCELLED')
+       LIMIT 1`,
+      [workOrder.simulator_id, id]
+    );
+
+    // Another active work order still exists.
+    if (unresolvedOrders.length > 0) return;
+
+    // No unresolved work orders remain.
+    await syncSimulatorStatus(
+      connection,
+      workOrder.simulator_id,
+      "OPERATIONAL",
+      changedBy,
+      `Simulator returned to operational after work order ${workOrder.work_order_number} was ${status}.`
+    );
+  });
 
   return getById(id);
 };
@@ -367,4 +606,5 @@ module.exports = {
   getRequiredTools,
   addRequiredTool,
   removeRequiredTool,
+  syncSimulatorStatus,
 };
