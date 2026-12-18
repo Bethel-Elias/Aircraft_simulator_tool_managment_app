@@ -1,8 +1,11 @@
 import api from "../utils/api";
 
 const categoryService = {
-  getCategories: async () => {
-    const response = await api.get("/categories");
+  getCategories: async (page = 1, limit = 10, search = "") => {
+    const response = await api.get("/categories", {
+      params: { page, limit, search },
+    });
+
     return response.data;
   },
 

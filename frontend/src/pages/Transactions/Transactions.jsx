@@ -94,6 +94,22 @@ const Transactions = () => {
 
   const [activeAction, setActiveAction] = useState(null);
 
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: PAGE_SIZE,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
+
+  const [stats, setStats] = useState({
+    total: 0,
+    issued: 0,
+    missing: 0,
+    damaged: 0,
+  });
+
   const [form, setForm] = useState({
     transaction_id: "",
     tool_id: "",
@@ -105,19 +121,51 @@ const Transactions = () => {
     comments: "",
   });
 
-  const loadTransactions = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
+const loadTransactions = useCallback(async () => {
+  try {
+    setLoading(true);
+    setError("");
 
-      const response = await transactionService.getAll();
-      setTransactions(getArray(response));
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
+    const response = await transactionService.getAll({
+      page: currentPage,
+      limit: PAGE_SIZE,
+      search: search.trim(),
+      type: typeFilter,
+    });
+
+    const result = response?.data;
+
+    if (!Array.isArray(result?.records)) {
+      throw new Error("Invalid transaction response from server.");
     }
-  }, []);
+
+    setTransactions(result.records);
+
+    setPagination(
+      result.pagination || {
+        total: 0,
+        page: currentPage,
+        limit: PAGE_SIZE,
+        totalPages: 0,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      }
+    );
+
+    setStats(
+      result.stats || {
+        total: 0,
+        issued: 0,
+        missing: 0,
+        damaged: 0,
+      }
+    );
+  } catch (err) {
+    setError(getErrorMessage(err));
+  } finally {
+    setLoading(false);
+  }
+}, [currentPage, search, typeFilter]);
 
   const loadFormData = useCallback(async () => {
     try {
@@ -145,10 +193,13 @@ const Transactions = () => {
     }
   }, []);
 
-  useEffect(() => {
-    loadTransactions();
-    loadFormData();
-  }, [loadTransactions, loadFormData]);
+useEffect(() => {
+  loadTransactions();
+}, [loadTransactions]);
+
+useEffect(() => {
+  loadFormData();
+}, [loadFormData]);
 
   const resetForm = () => {
     setForm({
@@ -298,68 +349,20 @@ const Transactions = () => {
       setActiveAction(null);
       resetForm();
 
-      await Promise.all([loadTransactions(), loadFormData()]);
+      // await Promise.all([loadTransactions(), loadFormData()]);
+      if (currentPage === 1) {
+        await loadTransactions();
+      } else {
+        setCurrentPage(1);
+      }
+
+      await loadFormData();
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
       setSubmitting(false);
     }
   };
-
-  const filteredTransactions = useMemo(() => {
-    const searchValue = search.trim().toLowerCase();
-
-    return transactions.filter((transaction) => {
-      const matchesType =
-        typeFilter === "ALL" || transaction.transaction_type === typeFilter;
-
-      const searchableText = [
-        transaction.tool_code,
-        transaction.tool_name,
-        transaction.technician_name,
-        transaction.reporter_name,
-        transaction.simulator_code,
-        transaction.transaction_type,
-        transaction.from_location,
-        transaction.to_location,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      return matchesType && searchableText.includes(searchValue);
-    });
-  }, [transactions, search, typeFilter]);
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredTransactions.length / PAGE_SIZE)
-  );
-
-  const paginatedTransactions = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-
-    return filteredTransactions.slice(start, start + PAGE_SIZE);
-  }, [filteredTransactions, currentPage]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, typeFilter]);
-
-  const stats = useMemo(() => {
-    return {
-      total: transactions.length,
-      issued: transactions.filter(
-        (item) => item.transaction_type === "ISSUE" && !item.return_date
-      ).length,
-      missing: transactions.filter(
-        (item) => item.transaction_type === "MISSING"
-      ).length,
-      damaged: transactions.filter(
-        (item) => item.transaction_type === "DAMAGED"
-      ).length,
-    };
-  }, [transactions]);
 
   const selectedAction = ACTIONS.find((item) => item.value === activeAction);
 
@@ -455,10 +458,12 @@ const Transactions = () => {
 
           <button
             type="button"
-            className={styles.refreshButton}
+            className={`${styles.refreshButton} ${
+              loading ? styles.spinning : ""
+            }`}
             onClick={loadTransactions}
             disabled={loading}
-            title="Refresh transactions"
+            title={"Refreshing transactions"}
           >
             <RefreshCw size={17} />
           </button>
@@ -471,14 +476,20 @@ const Transactions = () => {
               type="text"
               placeholder="Search tool, technician, simulator..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setCurrentPage(1);
+                setSearch(event.target.value);
+              }}
             />
           </div>
 
           <select
             className={styles.filterSelect}
             value={typeFilter}
-            onChange={(event) => setTypeFilter(event.target.value)}
+            onChange={(event) => {
+              setCurrentPage(1);
+              setTypeFilter(event.target.value);
+            }}
           >
             <option value="ALL">All Transactions</option>
             <option value="ISSUE">Issue</option>
@@ -530,14 +541,14 @@ const Transactions = () => {
                     Loading transactions...
                   </td>
                 </tr>
-              ) : paginatedTransactions.length === 0 ? (
+              ) : transactions.length === 0 ? (
                 <tr>
                   <td colSpan="10" className={styles.emptyState}>
                     No transactions found.
                   </td>
                 </tr>
               ) : (
-                paginatedTransactions.map((transaction) => (
+                transactions.map((transaction) => (
                   <tr key={transaction.id}>
                     <td>#{transaction.id}</td>
 
@@ -589,20 +600,17 @@ const Transactions = () => {
         <div className={styles.pagination}>
           <span>
             Showing{" "}
-            {filteredTransactions.length === 0
-              ? 0
-              : (currentPage - 1) * PAGE_SIZE + 1}
+            {pagination.total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}
             {"–"}
-            {Math.min(
-              currentPage * PAGE_SIZE,
-              filteredTransactions.length
-            )} of {filteredTransactions.length}
+            {Math.min(currentPage * PAGE_SIZE, pagination.total)}
+            {" of "}
+            {pagination.total} transactions
           </span>
 
           <div className={styles.paginationControls}>
             <button
               type="button"
-              disabled={currentPage === 1}
+              disabled={!pagination.hasPreviousPage || loading}
               onClick={() => setCurrentPage((page) => page - 1)}
               aria-label="Previous page"
             >
@@ -610,12 +618,12 @@ const Transactions = () => {
             </button>
 
             <span>
-              {currentPage} / {totalPages}
+              {currentPage} / {Math.max(pagination.totalPages, 1)}
             </span>
 
             <button
               type="button"
-              disabled={currentPage >= totalPages}
+              disabled={!pagination.hasNextPage || loading}
               onClick={() => setCurrentPage((page) => page + 1)}
               aria-label="Next page"
             >

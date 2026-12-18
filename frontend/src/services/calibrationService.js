@@ -1,9 +1,14 @@
 import api from "../utils/api";
 
 const calibrationService = {
-  getAll: async (filter = "ALL", search = "") => {
+  getAll: async (filter = "ALL", search = "", page = 1, limit = 10) => {
     const response = await api.get("/calibration", {
-      params: { filter, search },
+      params: {
+        filter,
+        search,
+        page,
+        limit,
+      },
     });
 
     return response.data;

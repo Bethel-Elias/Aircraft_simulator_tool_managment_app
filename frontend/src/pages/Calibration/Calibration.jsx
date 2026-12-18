@@ -50,6 +50,7 @@ const Calibration = () => {
     "SUPERVISOR",
     "TOOL_CONTROLLER",
     "CALIBRATION_OFFICER",
+    "TECHNICIAN",
   ].includes(user?.role);
 
   const [calibrations, setCalibrations] = useState([]);
@@ -57,6 +58,18 @@ const Calibration = () => {
 
   const [filter, setFilter] = useState("ALL");
   const [search, setSearch] = useState("");
+
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
+
+  const [pagination, setPagination] = useState({
+    totalRecords: 0,
+    currentPage: 1,
+    totalPages: 0,
+    pageSize: 10,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -70,18 +83,42 @@ const Calibration = () => {
   const [form, setForm] = useState(initialForm);
   const [menuId, setMenuId] = useState(null);
   const menuRef = useRef(null);
-  // ==========================================
+
+  //==========================================
   // LOAD CALIBRATIONS
-  // ==========================================
+  //==========================================
 
   const loadCalibrations = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
 
-      const response = await calibrationService.getAll(filter, search);
+      const response = await calibrationService.getAll(
+        filter,
+        search,
+        page,
+        limit
+      );
 
       setCalibrations(response.data || []);
+
+      const paginationData = response.pagination || {
+        totalRecords: 0,
+        currentPage: 1,
+        totalPages: 0,
+        pageSize: limit,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      };
+
+      setPagination(paginationData);
+
+      // Handle deletion of the last record on the current page.
+      if (page > paginationData.totalPages && paginationData.totalPages > 0) {
+        setPage(paginationData.totalPages);
+      } else if (page > 1 && paginationData.totalPages === 0) {
+        setPage(1);
+      }
     } catch (err) {
       setError(
         err.response?.data?.message || "Failed to load calibration records"
@@ -89,7 +126,7 @@ const Calibration = () => {
     } finally {
       setLoading(false);
     }
-  }, [filter, search]);
+  }, [filter, search, page, limit]);
 
   // ==========================================
   // LOAD TOOLS
@@ -311,7 +348,10 @@ const Calibration = () => {
             <button
               key={item.value}
               className={filter === item.value ? styles.activeFilter : ""}
-              onClick={() => setFilter(item.value)}
+              onClick={() => {
+                setFilter(item.value);
+                setPage(1);
+              }}
             >
               {item.label}
             </button>
@@ -325,7 +365,10 @@ const Calibration = () => {
             type="text"
             placeholder="Search tool ID, name or certificate..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
           />
         </div>
 
@@ -577,6 +620,71 @@ const Calibration = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* PAGINATION */}
+
+      {!loading && pagination.totalRecords > 0 && (
+        <div className={styles.pagination}>
+          <div className={styles.paginationInfo}>
+            Showing <strong>{(page - 1) * limit + 1}</strong>
+            {" - "}
+            <strong>{Math.min(page * limit, pagination.totalRecords)}</strong>
+            {" of "}
+            <strong>{pagination.totalRecords}</strong>
+            {" calibrations"}
+          </div>
+
+          <div className={styles.paginationControls}>
+            <button
+              type="button"
+              disabled={!pagination.hasPreviousPage}
+              onClick={() => setPage((prev) => prev - 1)}
+            >
+              Previous
+            </button>
+
+            {Array.from(
+              { length: pagination.totalPages },
+              (_, index) => index + 1
+            )
+              .filter(
+                (pageNumber) =>
+                  pageNumber === 1 ||
+                  pageNumber === pagination.totalPages ||
+                  Math.abs(pageNumber - page) <= 1
+              )
+              .reduce((result, pageNumber, index, array) => {
+                if (index > 0 && pageNumber - array[index - 1] > 1) {
+                  result.push("...");
+                }
+
+                result.push(pageNumber);
+                return result;
+              }, [])
+              .map((pageNumber, index) =>
+                pageNumber === "..." ? (
+                  <span key={`dots-${index}`}>...</span>
+                ) : (
+                  <button
+                    key={pageNumber}
+                    type="button"
+                    className={page === pageNumber ? styles.activePage : ""}
+                    onClick={() => setPage(pageNumber)}
+                  >
+                    {pageNumber}
+                  </button>
+                )
+              )}
+
+            <button
+              type="button"
+              disabled={!pagination.hasNextPage}
+              onClick={() => setPage((prev) => prev + 1)}
+            >
+              Next
+            </button>
           </div>
         </div>
       )}

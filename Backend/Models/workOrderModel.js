@@ -185,6 +185,146 @@ const getAll = async () => {
   return records;
 };
 
+// Get paginated and filtered work orders.
+const getPaginated = async ({
+  page,
+  limit,
+  search = "",
+  simulatorId = null,
+  status = "ALL",
+}) => {
+  const conditions = [];
+  const params = [];
+
+  if (search) {
+    const term = `%${search}%`;
+
+    conditions.push(`(
+      w.work_order_number LIKE ?
+      OR s.simulator_code LIKE ?
+      OR s.simulator_type LIKE ?
+      OR w.system_name LIKE ?
+      OR w.task_description LIKE ?
+      OR creator.full_name LIKE ?
+      OR legacy_technician.full_name LIKE ?
+      OR EXISTS (
+        SELECT 1
+        FROM work_order_assignments wa
+        INNER JOIN users assigned_user
+          ON assigned_user.id = wa.technician_id
+        WHERE wa.work_order_id = w.id
+          AND (
+            assigned_user.full_name LIKE ?
+            OR assigned_user.employee_id LIKE ?
+          )
+      )
+    )`);
+
+    params.push(...Array(9).fill(term));
+  }
+
+  if (simulatorId !== null) {
+    conditions.push("w.simulator_id = ?");
+    params.push(simulatorId);
+  }
+
+  if (status !== "ALL") {
+    conditions.push("w.status = ?");
+    params.push(status);
+  }
+
+  const whereSql = conditions.length
+    ? `WHERE ${conditions.join(" AND ")}`
+    : "";
+
+  const joins = `
+    FROM work_orders w
+    LEFT JOIN simulators s ON s.id = w.simulator_id
+    LEFT JOIN users creator ON creator.id = w.created_by
+    LEFT JOIN users legacy_technician ON legacy_technician.id = w.assigned_to
+    ${whereSql}
+  `;
+
+  // Total matching records.
+  const countRows = await query(
+    `SELECT COUNT(*) AS totalRecords
+     ${joins}`,
+    params
+  );
+
+  const totalRecords = Number(countRows[0]?.totalRecords || 0);
+  const totalPages = Math.ceil(totalRecords / limit);
+
+  const currentPage =
+    totalPages === 0 ? 1 : Math.min(page, totalPages);
+
+  const offset = (currentPage - 1) * limit;
+
+  // Statistics for all matching records, not only the current page.
+  const statsRows = await query(
+    `SELECT
+       COUNT(*) AS total,
+       SUM(w.status = 'OPEN') AS open,
+       SUM(w.status = 'IN_PROGRESS') AS progress,
+       SUM(w.status = 'COMPLETED') AS completed
+     ${joins}`,
+    params
+  );
+
+  const stats = {
+    total: Number(statsRows[0]?.total || 0),
+    open: Number(statsRows[0]?.open || 0),
+    progress: Number(statsRows[0]?.progress || 0),
+    completed: Number(statsRows[0]?.completed || 0),
+  };
+
+  // Fetch only the requested page.
+  const records = await query(
+    `SELECT
+       w.id,
+       w.work_order_number,
+       w.simulator_id,
+       s.simulator_code,
+       s.simulator_type,
+       s.status AS simulator_status,
+       s.location AS simulator_location,
+       w.created_by,
+       creator.full_name AS created_by_name,
+       w.assigned_to,
+       legacy_technician.full_name AS technician_name,
+       w.system_name,
+       w.task_description,
+       w.priority,
+       w.status,
+       w.created_at,
+       w.updated_at,
+       w.completed_at
+     ${joins}
+     ORDER BY w.created_at DESC, w.id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
+
+  // Preserve assigned technician information.
+  await Promise.all(
+    records.map(async (record) => {
+      record.assigned_technicians =
+        await getAssignedTechnicians(record.id);
+    })
+  );
+
+  return {
+    data: records,
+    stats,
+    pagination: {
+      currentPage,
+      pageSize: limit,
+      totalRecords,
+      totalPages,
+    },
+  };
+};
+
 // Get one work order.
 const getById = async (id) => {
   const rows = await query(
@@ -607,4 +747,5 @@ module.exports = {
   addRequiredTool,
   removeRequiredTool,
   syncSimulatorStatus,
+  getPaginated,
 };

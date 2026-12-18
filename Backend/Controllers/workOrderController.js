@@ -1,4 +1,6 @@
 const workOrderModel = require("../Models/workOrderModel");
+const notificationModel = require("../Models/notificationModel");
+const { safeNotify } = require("../Utils/notificationHelper");
 
 const validPriorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 
@@ -43,14 +45,76 @@ const parseTechnicianIds = (body) => {
   return [...new Set(ids.map(Number))];
 };
 
-// GET /work-orders
+// GET /work-orders?page=1&limit=10&search=&simulatorId=&status=
 exports.getAll = async (req, res) => {
   try {
-    const records = await workOrderModel.getAll();
+    const page =
+      req.query.page === undefined ? 1 : Number(req.query.page);
+
+    const limit =
+      req.query.limit === undefined ? 10 : Number(req.query.limit);
+
+    const search = String(req.query.search || "").trim();
+
+    const simulatorId =
+      req.query.simulatorId === undefined ||
+      req.query.simulatorId === "" ||
+      req.query.simulatorId === "ALL"
+        ? null
+        : Number(req.query.simulatorId);
+
+    const status = String(req.query.status || "ALL").toUpperCase();
+
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid pagination parameters.",
+      });
+    }
+
+    if (search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Search cannot exceed 100 characters.",
+      });
+    }
+
+    if (
+      simulatorId !== null &&
+      (!Number.isInteger(simulatorId) || simulatorId < 1)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid simulator filter.",
+      });
+    }
+
+    if (status !== "ALL" && !validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid work order status filter.",
+      });
+    }
+
+    const result = await workOrderModel.getPaginated({
+      page,
+      limit,
+      search,
+      simulatorId,
+      status,
+    });
 
     return res.status(200).json({
       success: true,
-      data: records,
+      data: result.data,
+      stats: result.stats,
+      pagination: result.pagination,
     });
   } catch (error) {
     return handleError(res, error, "Failed to retrieve work orders");
@@ -151,6 +215,17 @@ exports.create = async (req, res) => {
       task_description: task_description?.trim() || null,
       priority: priority || "MEDIUM",
     });
+
+    if (technician_ids.length > 0) {
+      await safeNotify(() =>
+        notificationModel.createNotifications(
+          technician_ids,
+          "New Work Order Assigned",
+          `You have been assigned a new work order (ID: ${record.id}).`,
+          "INFO"
+        )
+      );
+    }
 
     return res.status(201).json({
       success: true,
@@ -318,6 +393,17 @@ exports.updateStatus = async (req, res) => {
 
     const record = await workOrderModel.updateStatus(id, status, req.user.id);
 
+    if (existing.created_by) {
+      await safeNotify(() =>
+        notificationModel.createNotification(
+          Number(existing.created_by),
+          "Work Order Status Updated",
+          `Work order #${id} status changed to ${status}.`,
+          status === "COMPLETED" ? "SUCCESS" : "INFO"
+        )
+      );
+    }
+
     return res.status(200).json({
       success: true,
       message: "Work order status updated successfully",
@@ -402,11 +488,32 @@ exports.assignTechnicians = async (req, res) => {
       });
     }
 
-    const technicians = await workOrderModel.assignTechnicians(
-      id,
-      technician_ids,
-      req.user.id
+  const previousTechnicianIds = new Set(
+    (existing.assigned_technicians || []).map((tech) =>
+      Number(tech.technician_id)
+    )
+  );
+
+  const newlyAssignedTechnicians = technician_ids.filter(
+    (technicianId) => !previousTechnicianIds.has(technicianId)
+  );
+
+  const technicians = await workOrderModel.assignTechnicians(
+    id,
+    technician_ids,
+    req.user.id
+  );
+
+  if (newlyAssignedTechnicians.length > 0) {
+    await safeNotify(() =>
+      notificationModel.createNotifications(
+        newlyAssignedTechnicians,
+        "Work Order Assigned",
+        `You have been assigned work order #${id}.`,
+        "INFO"
+      )
     );
+  }
 
     return res.status(200).json({
       success: true,

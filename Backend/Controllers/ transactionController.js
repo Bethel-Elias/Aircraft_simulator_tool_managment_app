@@ -1,4 +1,6 @@
 const transactionModel = require("../Models/transactionModel");
+const notificationModel = require("../Models/notificationModel");
+const { safeNotify } = require("../Utils/notificationHelper");
 
 // ==========================================
 // ERROR HANDLER
@@ -22,27 +24,88 @@ const isValidId = (value) =>
 
 const validConditions = ["SERVICEABLE", "DAMAGED", "UNSERVICEABLE"];
 
-// ==========================================
-// GET ALL TRANSACTIONS
-// ==========================================
-// GET /transactions
+
+// GET /transactions?page=1&limit=10&search=&type=ALL
 
 exports.getAll = async (req, res) => {
   try {
-    const records = await transactionModel.getAll();
+    const page =
+      req.query.page === undefined ? 1 : Number(req.query.page);
+
+    const limit =
+      req.query.limit === undefined ? 10 : Number(req.query.limit);
+
+    const search = String(req.query.search || "").trim();
+    const type = String(req.query.type || "ALL").toUpperCase();
+
+    const allowedTypes = [
+      "ALL",
+      "ISSUE",
+      "TRANSFER",
+      "MISSING",
+      "DAMAGED",
+    ];
+
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid pagination parameters",
+      });
+    }
+
+    if (search.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Search must not exceed 100 characters",
+      });
+    }
+
+    if (!allowedTypes.includes(type)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid transaction type filter",
+      });
+    }
+
+    const result = await transactionModel.getAll({
+      page,
+      limit,
+      search,
+      type,
+    });
+
+    const totalPages = Math.ceil(result.total / limit);
 
     return res.status(200).json({
       success: true,
-      data: records,
+      data: {
+        records: result.records,
+        stats: result.stats,
+        pagination: {
+          total: result.total,
+          page,
+          limit,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPreviousPage: page > 1 && totalPages > 0,
+        },
+      },
     });
   } catch (error) {
-    return handleError(res, error, "Failed to retrieve transactions");
+    return handleError(
+      res,
+      error,
+      "Failed to retrieve transactions"
+    );
   }
 };
 
-// ==========================================
-// GET TRANSACTION BY ID
-// ==========================================
 // GET /transactions/:id
 
 exports.getById = async (req, res) => {
@@ -74,9 +137,6 @@ exports.getById = async (req, res) => {
   }
 };
 
-// ==========================================
-// ISSUE TOOL
-// ==========================================
 // POST /transactions/issue
 
 exports.issue = async (req, res) => {
@@ -105,6 +165,15 @@ exports.issue = async (req, res) => {
       reported_by: req.user.id,
     });
 
+    await safeNotify(() =>
+      notificationModel.createNotification(
+        Number(technician_id),
+        "Tool Issued Successfully",
+        `A tool (ID: ${tool_id}) has been issued to you.`,
+        "SUCCESS"
+      )
+    );
+
     return res.status(201).json({
       success: true,
       message: "Tool issued successfully",
@@ -115,9 +184,6 @@ exports.issue = async (req, res) => {
   }
 };
 
-// ==========================================
-// RETURN TOOL
-// ==========================================
 // POST /transactions/return
 
 exports.returnTool = async (req, res) => {
@@ -134,11 +200,34 @@ exports.returnTool = async (req, res) => {
       });
     }
 
+    // Get existing transaction before returning the tool
+    const existing = await transactionModel.getById(Number(transaction_id));
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Transaction not found",
+      });
+    }
+
+    // Return the tool
     const record = await transactionModel.returnTool({
       transaction_id: Number(transaction_id),
       condition_after,
       comments,
       returned_by: req.user.id,
+    });
+
+    // Notify the assigned technician
+    await safeNotify(async () => {
+      if (existing.technician_id) {
+        await notificationModel.createNotification(
+          existing.technician_id,
+          "Tool Returned Successfully",
+          `Tool ${existing.tool_code} has been returned successfully.`,
+          "SUCCESS"
+        );
+      }
     });
 
     return res.status(200).json({
@@ -151,9 +240,6 @@ exports.returnTool = async (req, res) => {
   }
 };
 
-// ==========================================
-// TRANSFER TOOL
-// ==========================================
 // POST /transactions/transfer
 
 exports.transfer = async (req, res) => {
@@ -182,6 +268,17 @@ exports.transfer = async (req, res) => {
       reported_by: req.user.id,
     });
 
+    if (technician_id) {
+      await safeNotify(() =>
+        notificationModel.createNotification(
+          Number(technician_id),
+          "Tool Transferred",
+          `A tool (ID: ${tool_id}) has been transferred to your responsibility.`,
+          "INFO"
+        )
+      );
+    }
+
     return res.status(201).json({
       success: true,
       message: "Tool transferred successfully",
@@ -192,9 +289,6 @@ exports.transfer = async (req, res) => {
   }
 };
 
-// ==========================================
-// REPORT MISSING TOOL
-// ==========================================
 // POST /transactions/missing
 
 exports.reportMissing = async (req, res) => {
@@ -215,6 +309,16 @@ exports.reportMissing = async (req, res) => {
       reported_by: req.user.id,
     });
 
+    await safeNotify(() =>
+      notificationModel.createNotificationsForRoles(
+        ["ADMIN", "MANAGER", "SUPERVISOR", "TOOL_CONTROLLER"],
+        "Missing Tool Alert",
+        `Tool ID ${tool_id} has been reported missing.`,
+        "WARNING",
+        req.user.id
+      )
+    );
+
     return res.status(201).json({
       success: true,
       message: "Missing tool reported successfully",
@@ -225,9 +329,6 @@ exports.reportMissing = async (req, res) => {
   }
 };
 
-// ==========================================
-// REPORT DAMAGED TOOL
-// ==========================================
 // POST /transactions/damaged
 
 exports.reportDamaged = async (req, res) => {
@@ -247,6 +348,16 @@ exports.reportDamaged = async (req, res) => {
       comments,
       reported_by: req.user.id,
     });
+
+    await safeNotify(() =>
+      notificationModel.createNotificationsForRoles(
+        ["ADMIN", "MANAGER", "SUPERVISOR", "TOOL_CONTROLLER"],
+        "Damaged Tool Alert",
+        `Tool ID ${tool_id} has been reported damaged.`,
+        "WARNING",
+        req.user.id
+      )
+    );
 
     return res.status(201).json({
       success: true,

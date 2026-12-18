@@ -1,8 +1,11 @@
 import api from "../utils/api";
 
 const transactionService = {
-  getAll: async () => {
-    const response = await api.get("/transactions");
+  getAll: async (params = {}) => {
+    const response = await api.get("/transactions", {
+      params,
+    });
+
     return response.data;
   },
 

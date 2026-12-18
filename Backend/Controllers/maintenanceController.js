@@ -1,4 +1,6 @@
 const maintenanceModel = require("../Models/maintenanceModel");
+const notificationModel = require("../Models/notificationModel");
+const { safeNotify } = require("../Utils/notificationHelper");
 
 const validStatuses = [
   "REPORTED",
@@ -17,17 +19,70 @@ const handleError = (res, error, message) => {
   });
 };
 
-// GET /maintenance
+// GET /maintenance?page=1&limit=10&search=&status=ALL
 exports.getAll = async (req, res) => {
   try {
-    const records = await maintenanceModel.getAll();
+    let page = Number.parseInt(req.query.page, 10) || 1;
+    let limit = Number.parseInt(req.query.limit, 10) || 10;
+
+    // Validate pagination
+    if (
+      !Number.isInteger(page) ||
+      !Number.isInteger(limit) ||
+      page < 1 ||
+      limit < 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid pagination parameters",
+      });
+    }
+
+    // Prevent excessively large requests
+    limit = Math.min(limit, 100);
+
+    const search = String(req.query.search || "").trim();
+    const status = String(req.query.status || "ALL").toUpperCase();
+
+    if (
+      status !== "ALL" &&
+      !validStatuses.includes(status)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid maintenance status filter",
+      });
+    }
+
+    const result = await maintenanceModel.getAll({
+      page,
+      limit,
+      search,
+      status,
+    });
+
+    const totalPages = Math.ceil(result.total / limit);
 
     return res.status(200).json({
       success: true,
-      data: records,
+      data: {
+        records: result.records,
+        pagination: {
+          total: result.total,
+          page,
+          limit,
+          totalPages,
+          hasNextPage: page < totalPages,
+          hasPreviousPage: page > 1,
+        },
+      },
     });
   } catch (error) {
-    return handleError(res, error, "Failed to retrieve maintenance records");
+    return handleError(
+      res,
+      error,
+      "Failed to retrieve maintenance records"
+    );
   }
 };
 
@@ -82,6 +137,16 @@ exports.create = async (req, res) => {
       reported_by: req.user.id,
       issue_description: issue_description.trim(),
     });
+
+    await safeNotify(() =>
+      notificationModel.createNotificationsForRoles(
+        ["ADMIN", "MANAGER", "SUPERVISOR", "TOOL_CONTROLLER"],
+        "New Maintenance Request",
+        `A maintenance request has been created for tool ID ${tool_id}.`,
+        "INFO",
+        req.user.id
+      )
+    );
 
     return res.status(201).json({
       success: true,
@@ -174,13 +239,35 @@ exports.updateStatus = async (req, res) => {
       });
     }
 
+    const existing = await maintenanceModel.getById(id);
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Maintenance record not found",
+      });
+    }
+
     const record = await maintenanceModel.updateStatus(id, status);
+
+    if (existing.reported_by) {
+      await safeNotify(() =>
+        notificationModel.createNotification(
+          Number(existing.reported_by),
+          "Maintenance Status Updated",
+          `Maintenance record #${id} status changed to ${status}.`,
+          status === "COMPLETED" ? "SUCCESS" : "INFO"
+        )
+      );
+    }
 
     return res.status(200).json({
       success: true,
       message: "Maintenance status updated successfully",
       data: record,
     });
+
+    
   } catch (error) {
     return res.status(error.statusCode || 500).json({
       success: false,
@@ -223,7 +310,18 @@ exports.assignTechnician = async (req, res) => {
       });
     }
 
-    await maintenanceModel.assignTechnician(id, Number(technician_id));
+   const assignedTechnicianId = Number(technician_id);
+
+   if (Number(existing.technician_id) !== assignedTechnicianId) {
+     await safeNotify(() =>
+       notificationModel.createNotification(
+         assignedTechnicianId,
+         "Maintenance Assigned",
+         `You have been assigned maintenance record #${id}.`,
+         "INFO"
+       )
+     );
+   }
 
     return res.status(200).json({
       success: true,
@@ -262,10 +360,30 @@ exports.complete = async (req, res) => {
       });
     }
 
+    const existing = await maintenanceModel.getById(id);
+
+    if (!existing) {
+      return res.status(404).json({
+        success: false,
+        message: "Maintenance record not found",
+      });
+    }
+
     const record = await maintenanceModel.complete(
       id,
       resolution_notes.trim()
     );
+
+if (existing.reported_by) {
+  await safeNotify(() =>
+    notificationModel.createNotification(
+      Number(existing.reported_by),
+      "Maintenance Completed",
+      `Maintenance record #${id} has been completed.`,
+      "SUCCESS"
+    )
+  );
+}
 
     return res.status(200).json({
       success: true,

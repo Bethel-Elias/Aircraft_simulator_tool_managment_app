@@ -447,6 +447,141 @@
   font-size: 13px;
 }
 
+/* ========================================
+   WORK ORDER PAGINATION
+======================================== */
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px 17px;
+  border-top: 1px solid #edf1ef;
+  background: #fff;
+}
+
+.paginationInfo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  color: #87958f;
+  font-size: 12px;
+}
+
+.paginationInfo strong {
+  color: #24463a;
+}
+
+.paginationInfo label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.paginationInfo select {
+  padding: 7px 10px;
+  border: 1px solid #dce6e1;
+  border-radius: 6px;
+  background: white;
+  color: #31534a;
+  font-size: 12px;
+  outline: none;
+  cursor: pointer;
+}
+
+.paginationControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pageNumbers {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pageButton,
+.pageNumber {
+  min-width: 35px;
+  height: 35px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid #dce6e1;
+  border-radius: 6px;
+  background: white;
+  color: #52685e;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.pageButton:hover:not(:disabled),
+.pageNumber:hover:not(:disabled) {
+  border-color: #008348;
+  background: #eaf6ef;
+  color: #008348;
+}
+
+.pageButton:disabled,
+.pageNumber:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.activePage {
+  background: #008348;
+  border-color: #008348;
+  color: white;
+}
+
+.activePage:hover:not(:disabled) {
+  background: #006d3c;
+  color: white;
+}
+
+.pageEllipsis {
+  padding: 0 3px;
+  color: #87958f;
+}
+
+/* Refresh icon animation */
+
+.spinning {
+  animation: workOrderSpin 1s linear infinite;
+}
+
+@keyframes workOrderSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 650px) {
+  .pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .paginationInfo {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .paginationControls {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 900px) {
   .statsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toolbar { align-items: stretch; flex-direction: column; }

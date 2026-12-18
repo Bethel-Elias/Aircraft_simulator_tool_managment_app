@@ -99,3 +99,25 @@ exports.markAllAsRead = async (req, res) => {
     });
   }
 };
+
+// GET /notifications/unread-count
+exports.getUnreadCount = async (req, res) => {
+  try {
+    const unreadCount =
+      await notificationModel.countUnreadNotifications(req.user.id);
+
+    return res.status(200).json({
+      success: true,
+      data: {
+        unreadCount,
+      },
+    });
+  } catch (error) {
+    console.error("Get unread notification count error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve unread notification count.",
+    });
+  }
+};

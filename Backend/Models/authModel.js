@@ -53,9 +53,36 @@ async function updatePassword(id, passwordHash) {
   return result.affectedRows;
 }
 
+// Check whether another user already uses this email
+async function findUserByEmail(email, excludeId) {
+  const users = await query(
+    `SELECT id
+     FROM users
+     WHERE email = ? AND id != ?
+     LIMIT 1`,
+    [email, excludeId]
+  );
+
+  return users[0] || null;
+}
+
+// Update the logged-in user's profile
+async function updateProfile(id, fullName, email) {
+  const result = await query(
+    `UPDATE users
+     SET full_name = ?, email = ?
+     WHERE id = ?`,
+    [fullName, email, id]
+  );
+
+  return result.affectedRows;
+}
+
 module.exports = {
   findUserByEmployeeId,
   findUserById,
   findPasswordHashById,
   updatePassword,
+  findUserByEmail,
+  updateProfile,
 };

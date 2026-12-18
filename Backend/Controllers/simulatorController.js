@@ -2,6 +2,30 @@ const simulatorModel = require("../Models/ simulatorModel");
 
 const allowedStatuses = ["OPERATIONAL", "MAINTENANCE", "AOG"];
 
+
+const getPaginationParams = (req) => {
+  const page = req.query.page === undefined ? 1 : Number(req.query.page);
+
+  const limit = req.query.limit === undefined ? 10 : Number(req.query.limit);
+
+  if (
+    !Number.isInteger(page) ||
+    page < 1 ||
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > 100
+  ) {
+    return null;
+  }
+
+  return {
+    page,
+    limit,
+    offset: (page - 1) * limit,
+  };
+};
+
+
 const getSimulators = async (req, res) => {
   try {
     const simulators = await simulatorModel.getAll();
@@ -294,9 +318,54 @@ const deleteSimulator = async (req, res) => {
   }
 };
 
+// const getSimulatorWorkOrders = async (req, res) => {
+//   try {
+//     const id = Number(req.params.id);
+
+//     const existing = await simulatorModel.getById(id);
+
+//     if (!existing) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Simulator not found",
+//       });
+//     }
+
+//     const workOrders = await simulatorModel.getWorkOrders(id);
+
+//     return res.status(200).json({
+//       success: true,
+//       data: workOrders,
+//     });
+//   } catch (error) {
+//     console.error("Get simulator work orders error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Failed to retrieve simulator work orders",
+//     });
+//   }
+// };
 const getSimulatorWorkOrders = async (req, res) => {
   try {
     const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid simulator ID",
+      });
+    }
+
+    const pagination = getPaginationParams(req);
+
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Page must be a positive integer and limit must be between 1 and 100",
+      });
+    }
 
     const existing = await simulatorModel.getById(id);
 
@@ -307,11 +376,26 @@ const getSimulatorWorkOrders = async (req, res) => {
       });
     }
 
-    const workOrders = await simulatorModel.getWorkOrders(id);
+    const result = await simulatorModel.getWorkOrdersPaginated(
+      id,
+      pagination.limit,
+      pagination.offset
+    );
+
+    const totalPages = Math.max(
+      1,
+      Math.ceil(result.totalRecords / pagination.limit)
+    );
 
     return res.status(200).json({
       success: true,
-      data: workOrders,
+      data: result.data,
+      pagination: {
+        currentPage: pagination.page,
+        pageSize: pagination.limit,
+        totalRecords: result.totalRecords,
+        totalPages,
+      },
     });
   } catch (error) {
     console.error("Get simulator work orders error:", error);
@@ -323,6 +407,41 @@ const getSimulatorWorkOrders = async (req, res) => {
   }
 };
 
+// const getSimulatorStatusHistory = async (req, res) => {
+//   try {
+//     const id = Number(req.params.id);
+
+//     if (!Number.isInteger(id) || id <= 0) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid simulator ID",
+//       });
+//     }
+
+//     const existing = await simulatorModel.getById(id);
+
+//     if (!existing) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Simulator not found",
+//       });
+//     }
+
+//     const history = await simulatorModel.getStatusHistory(id);
+
+//     return res.status(200).json({
+//       success: true,
+//       data: history,
+//     });
+//   } catch (error) {
+//     console.error("Get simulator status history error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Failed to retrieve simulator status history",
+//     });
+//   }
+// };
 const getSimulatorStatusHistory = async (req, res) => {
   try {
     const id = Number(req.params.id);
@@ -331,6 +450,16 @@ const getSimulatorStatusHistory = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid simulator ID",
+      });
+    }
+
+    const pagination = getPaginationParams(req);
+
+    if (!pagination) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Page must be a positive integer and limit must be between 1 and 100",
       });
     }
 
@@ -343,11 +472,26 @@ const getSimulatorStatusHistory = async (req, res) => {
       });
     }
 
-    const history = await simulatorModel.getStatusHistory(id);
+    const result = await simulatorModel.getStatusHistoryPaginated(
+      id,
+      pagination.limit,
+      pagination.offset
+    );
+
+    const totalPages = Math.max(
+      1,
+      Math.ceil(result.totalRecords / pagination.limit)
+    );
 
     return res.status(200).json({
       success: true,
-      data: history,
+      data: result.data,
+      pagination: {
+        currentPage: pagination.page,
+        pageSize: pagination.limit,
+        totalRecords: result.totalRecords,
+        totalPages,
+      },
     });
   } catch (error) {
     console.error("Get simulator status history error:", error);
@@ -358,6 +502,7 @@ const getSimulatorStatusHistory = async (req, res) => {
     });
   }
 };
+
 
 module.exports = {
   getSimulators,

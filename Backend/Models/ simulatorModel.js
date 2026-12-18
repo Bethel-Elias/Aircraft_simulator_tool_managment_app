@@ -1,9 +1,5 @@
 const { query, withTransaction } = require("../config/db.config");
 
-// ==========================================
-// GET ALL SIMULATORS
-// ==========================================
-
 const getAll = async () => {
   return await query(`
     SELECT
@@ -32,10 +28,6 @@ const getAll = async () => {
     ORDER BY s.id DESC
   `);
 };
-
-// ==========================================
-// GET SIMULATOR BY ID
-// ==========================================
 
 const getById = async (id) => {
   const rows = await query(
@@ -79,10 +71,6 @@ const getById = async (id) => {
   return rows[0] || null;
 };
 
-// ==========================================
-// CREATE SIMULATOR
-// ==========================================
-
 const create = async (data) => {
   const result = await query(
     `INSERT INTO simulators
@@ -108,10 +96,6 @@ const create = async (data) => {
   return getById(result.insertId);
 };
 
-// ==========================================
-// UPDATE SIMULATOR
-// ==========================================
-
 const update = async (id, data) => {
   await query(
     `UPDATE simulators SET
@@ -133,10 +117,6 @@ const update = async (id, data) => {
 
   return getById(id);
 };
-
-// ==========================================
-// UPDATE SIMULATOR STATUS + HISTORY
-// ==========================================
 
 const updateStatus = async (id, status, changedBy, reason) => {
   await withTransaction(async (connection) => {
@@ -188,12 +168,8 @@ const updateStatus = async (id, status, changedBy, reason) => {
   return getById(id);
 };
 
-// ==========================================
-// GET SIMULATOR STATUS HISTORY
-// ==========================================
-
-const getStatusHistory = async (id) => {
-  return await query(
+const getStatusHistoryPaginated = async (id, limit, offset) => {
+  const rows = await query(
     `SELECT
       h.id,
       h.simulator_id,
@@ -204,33 +180,34 @@ const getStatusHistory = async (id) => {
       h.changed_by,
       u.full_name AS changed_by_name,
       u.employee_id
-
      FROM simulator_status_history h
-
      LEFT JOIN users u
        ON u.id = h.changed_by
-
      WHERE h.simulator_id = ?
+     ORDER BY h.changed_at DESC, h.id DESC
+     LIMIT ? OFFSET ?`,
+    [id, limit, offset]
+  );
 
-     ORDER BY h.changed_at DESC, h.id DESC`,
+  const countRows = await query(
+    `SELECT COUNT(*) AS totalRecords
+     FROM simulator_status_history
+     WHERE simulator_id = ?`,
     [id]
   );
-};
 
-// ==========================================
-// DELETE SIMULATOR
-// ==========================================
+  return {
+    data: rows,
+    totalRecords: Number(countRows[0]?.totalRecords || 0),
+  };
+};
 
 const remove = async (id) => {
   return await query("DELETE FROM simulators WHERE id = ?", [id]);
 };
 
-// ==========================================
-// GET SIMULATOR WORK ORDERS
-// ==========================================
-
-const getWorkOrders = async (id) => {
-  return await query(
+const getWorkOrdersPaginated = async (id, limit, offset) => {
+  const rows = await query(
     `SELECT
       id,
       work_order_number,
@@ -242,19 +219,25 @@ const getWorkOrders = async (id) => {
       created_at,
       updated_at,
       completed_at
-
      FROM work_orders
-
      WHERE simulator_id = ?
+     ORDER BY created_at DESC, id DESC
+     LIMIT ? OFFSET ?`,
+    [id, limit, offset]
+  );
 
-     ORDER BY created_at DESC`,
+  const countRows = await query(
+    `SELECT COUNT(*) AS totalRecords
+     FROM work_orders
+     WHERE simulator_id = ?`,
     [id]
   );
-};
 
-// ==========================================
-// EXPORT MODEL FUNCTIONS
-// ==========================================
+  return {
+    data: rows,
+    totalRecords: Number(countRows[0]?.totalRecords || 0),
+  };
+};
 
 module.exports = {
   getAll,
@@ -262,7 +245,7 @@ module.exports = {
   create,
   update,
   updateStatus,
-  getStatusHistory,
   remove,
-  getWorkOrders,
+  getStatusHistoryPaginated,
+  getWorkOrdersPaginated,
 };

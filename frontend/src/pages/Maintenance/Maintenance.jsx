@@ -109,6 +109,14 @@ export default function Maintenance() {
 
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: 10,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPreviousPage: false,
+  });
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -126,7 +134,12 @@ export default function Maintenance() {
     try {
       const [maintenanceResponse, toolsResponse, usersResponse] =
         await Promise.all([
-          maintenanceService.getAll(),
+          maintenanceService.getAll({
+            page: currentPage,
+            limit: pageSize,
+            search: search.trim(),
+            status: activeTab,
+          }),
 
           api.get("/tools"),
 
@@ -135,7 +148,33 @@ export default function Maintenance() {
           })),
         ]);
 
-      setRecords(getRows(maintenanceResponse));
+      const maintenanceData = maintenanceResponse.data.data;
+
+      const serverTotalPages = maintenanceData.pagination.totalPages;
+
+      if (serverTotalPages > 0 && currentPage > serverTotalPages) {
+        setCurrentPage(serverTotalPages);
+        return;
+      }
+
+      if (serverTotalPages === 0 && currentPage !== 1) {
+        setCurrentPage(1);
+        return;
+      }
+
+      setRecords(maintenanceData.records || []);
+
+      setPagination(
+        maintenanceData.pagination || {
+          total: 0,
+          page: 1,
+          limit: pageSize,
+          totalPages: 0,
+          hasNextPage: false,
+          hasPreviousPage: false,
+        }
+      );
+
       setTools(getRows(toolsResponse));
 
       const users = getRows(usersResponse);
@@ -150,11 +189,11 @@ export default function Maintenance() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [currentPage, search, activeTab]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+ useEffect(() => {
+   loadData();
+ }, [loadData]);
 
   // ==========================================
   // CLOSE MENU ON OUTSIDE CLICK
@@ -178,46 +217,18 @@ export default function Maintenance() {
   // FILTER RECORDS
   // ==========================================
 
-  const filteredRecords = useMemo(() => {
-    const term = search.trim().toLowerCase();
-
-    return records.filter((item) => {
-      const matchesTab = activeTab === "ALL" || item.status === activeTab;
-
-      const matchesSearch =
-        !term ||
-        [
-          item.tool_code,
-          item.tool_name,
-          item.serial_number,
-          item.issue_description,
-          item.reporter_name,
-          item.technician_name,
-        ].some((value) =>
-          String(value || "")
-            .toLowerCase()
-            .includes(term)
-        );
-
-      return matchesTab && matchesSearch;
-    });
-  }, [records, activeTab, search]);
+ const filteredRecords = records;
 
 // ==========================================
 // PAGINATION
 // ==========================================
-  const totalPages = Math.ceil(filteredRecords.length / pageSize);
-
-  const paginatedRecords = useMemo(() => {
-    const startIndex = (currentPage - 1) * pageSize;
-
-    return filteredRecords.slice(startIndex, startIndex + pageSize);
-  }, [filteredRecords, currentPage]);
+  
+const totalPages = pagination.totalPages;
 
   // Return to page 1 when the search or tab changes.
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [search, activeTab]);
+  // useEffect(() => {
+  //   setCurrentPage(1);
+  // }, [search, activeTab]);
 
   // Keep the current page valid after records are deleted.
   useEffect(() => {
@@ -535,7 +546,10 @@ export default function Maintenance() {
             <button
               key={tab.value}
               className={activeTab === tab.value ? styles.activeTab : ""}
-              onClick={() => setActiveTab(tab.value)}
+              onClick={() => {
+                setActiveTab(tab.value);
+                setCurrentPage(1);
+              }}
             >
               {tab.text}
 
@@ -552,7 +566,10 @@ export default function Maintenance() {
 
             <input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Search tool ID, tool name, issue or technician..."
             />
           </div>
@@ -594,7 +611,7 @@ export default function Maintenance() {
                   </td>
                 </tr>
               ) : (
-                paginatedRecords.map((item) => (
+                records.map((item) => (
                   <tr key={item.id}>
                     <td>
                       <strong className={styles.toolCode}>
@@ -753,26 +770,20 @@ export default function Maintenance() {
           </table>
         </div>
 
-        {/* <div className={styles.tableFooter}>
-          Showing {filteredRecords.length} of {records.length} maintenance
-          records
-        </div> */}
         <div className={styles.tableFooter}>
           <span>
             Showing{" "}
-            {filteredRecords.length === 0
-              ? 0
-              : (currentPage - 1) * pageSize + 1}{" "}
-            to {Math.min(currentPage * pageSize, filteredRecords.length)} of{" "}
-            {filteredRecords.length} filtered records
+            {pagination.total === 0 ? 0 : (currentPage - 1) * pageSize + 1} to{" "}
+            {Math.min(currentPage * pageSize, pagination.total)} of{" "}
+            {pagination.total} records
           </span>
 
           <div className={styles.pagination}>
             <button
               type="button"
               className={styles.pageButton}
-              disabled={currentPage === 1}
-              onClick={() => setCurrentPage((page) => page - 1)}
+              disabled={!pagination.hasPreviousPage || loading}
+              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
             >
               Previous
             </button>
@@ -784,7 +795,7 @@ export default function Maintenance() {
             <button
               type="button"
               className={styles.pageButton}
-              disabled={currentPage >= totalPages || totalPages === 0}
+              disabled={!pagination.hasNextPage || loading}
               onClick={() => setCurrentPage((page) => page + 1)}
             >
               Next

@@ -749,25 +749,30 @@ export default function Dashboard() {
     fetchCalibrationSummary();
   }, [fetchCalibrationSummary]);
 
-  const fetchSimulators = useCallback(async () => {
-    try {
-      setSimulatorLoading(true);
-      setSimulatorError("");
+const fetchSimulators = useCallback(async () => {
+  try {
+    setSimulatorLoading(true);
+    setSimulatorError("");
 
-      const response = await simulatorService.getAll();
+    const response = await simulatorService.getAll();
 
-      setSimulators(response.data || []);
-    } catch (error) {
-      console.error("Simulator dashboard error:", error);
-
-      setSimulatorError(
-        error.response?.data?.message || "Unable to load simulator information."
-      );
-    } finally {
-      setSimulatorLoading(false);
+    if (!Array.isArray(response?.data)) {
+      throw new Error("Invalid simulator response from server.");
     }
-  }, []);
 
+    setSimulators(response.data);
+  } catch (error) {
+    console.error("Simulator dashboard error:", error);
+
+    setSimulatorError(
+      error.response?.data?.message ||
+        error.message ||
+        "Unable to load simulator information."
+    );
+  } finally {
+    setSimulatorLoading(false);
+  }
+}, []);
   useEffect(() => {
     fetchSimulators();
   }, [fetchSimulators]);

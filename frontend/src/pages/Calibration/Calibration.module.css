@@ -394,6 +394,94 @@
   opacity: 0.65;
 }
 
+
+/* ==========================================
+   PAGINATION
+========================================== */
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 20px;
+  padding: 15px 18px;
+  border: 1px solid #e3ebf2;
+  border-radius: 9px;
+  background: white;
+}
+
+.paginationInfo {
+  color: #71839b;
+  font-size: 13px;
+}
+
+.paginationInfo strong {
+  color: #29415f;
+  font-weight: 700;
+}
+
+.paginationControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.paginationControls button {
+  display: grid;
+  min-width: 35px;
+  height: 35px;
+  place-items: center;
+  padding: 0 10px;
+  border: 1px solid #dfe8f1;
+  border-radius: 6px;
+  background: white;
+  color: #52657f;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.paginationControls button:hover:not(:disabled) {
+  border-color: #00875a;
+  color: #00875a;
+  background: #f0fdf7;
+}
+
+.paginationControls button.activePage {
+  border-color: #00875a;
+  background: #00875a;
+  color: white;
+}
+
+.paginationControls button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paginationControls span {
+  padding: 0 4px;
+  color: #8291a8;
+}
+
+@media (max-width: 600px) {
+  .pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .paginationControls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .paginationControls button {
+    min-width: 32px;
+  }
+}
+
+
 @media (max-width: 760px) {
   .page {
     padding: 15px;

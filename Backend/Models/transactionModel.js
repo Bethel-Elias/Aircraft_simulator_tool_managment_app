@@ -1,11 +1,81 @@
 const { query, withTransaction } = require("../config/db.config");
 
+
 // ==========================================
-// GET ALL TRANSACTIONS
+// GET ALL TRANSACTIONS WITH PAGINATION
 // ==========================================
 
-const getAll = async () => {
-  return await query(
+const getAll = async ({
+  page = 1,
+  limit = 10,
+  search = "",
+  type = "ALL",
+}) => {
+  const offset = (page - 1) * limit;
+
+  const conditions = [];
+  const params = [];
+
+  // Transaction type filter
+  if (type !== "ALL") {
+    conditions.push("tr.transaction_type = ?");
+    params.push(type);
+  }
+
+  // Search filter
+  if (search) {
+    conditions.push(`(
+      t.tool_id LIKE ?
+      OR t.tool_name LIKE ?
+      OR tech.full_name LIKE ?
+      OR reporter.full_name LIKE ?
+      OR s.simulator_code LIKE ?
+      OR tr.transaction_type LIKE ?
+      OR tr.from_location LIKE ?
+      OR tr.to_location LIKE ?
+    )`);
+
+    const searchValue = `%${search}%`;
+
+    params.push(
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue
+    );
+  }
+
+  const whereClause = conditions.length
+    ? `WHERE ${conditions.join(" AND ")}`
+    : "";
+
+  const joins = `
+    FROM tool_transactions tr
+
+    INNER JOIN tools t
+      ON t.id = tr.tool_id
+
+    LEFT JOIN users tech
+      ON tech.id = tr.technician_id
+
+    LEFT JOIN users reporter
+      ON reporter.id = tr.reported_by
+
+    LEFT JOIN users returner
+      ON returner.id = tr.returned_by
+
+    LEFT JOIN simulators s
+      ON s.id = tr.simulator_id
+
+    ${whereClause}
+  `;
+
+  // Paginated transaction records
+  const records = await query(
     `SELECT
         tr.id,
         tr.tool_id,
@@ -38,25 +108,60 @@ const getAll = async () => {
         tr.comments,
         tr.created_at
 
-     FROM tool_transactions tr
+     ${joins}
 
-     INNER JOIN tools t
-       ON t.id = tr.tool_id
-
-     LEFT JOIN users tech
-       ON tech.id = tr.technician_id
-
-     LEFT JOIN users reporter
-       ON reporter.id = tr.reported_by
-
-     LEFT JOIN users returner
-       ON returner.id = tr.returned_by
-
-     LEFT JOIN simulators s
-       ON s.id = tr.simulator_id
-
-     ORDER BY tr.created_at DESC`
+     ORDER BY tr.created_at DESC, tr.id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
   );
+
+  // Total records matching the current filters
+  const countRows = await query(
+    `SELECT COUNT(*) AS total
+     ${joins}`,
+    params
+  );
+
+  // Global statistics (not limited by search or pagination)
+  const statsRows = await query(
+    `SELECT
+        COUNT(*) AS total,
+
+        COALESCE(SUM(
+          CASE
+            WHEN transaction_type = 'ISSUE'
+              AND return_date IS NULL
+            THEN 1 ELSE 0
+          END
+        ), 0) AS issued,
+
+        COALESCE(SUM(
+          CASE
+            WHEN transaction_type = 'MISSING'
+            THEN 1 ELSE 0
+          END
+        ), 0) AS missing,
+
+        COALESCE(SUM(
+          CASE
+            WHEN transaction_type = 'DAMAGED'
+            THEN 1 ELSE 0
+          END
+        ), 0) AS damaged
+
+     FROM tool_transactions`
+  );
+
+  return {
+    records,
+    total: Number(countRows[0]?.total || 0),
+    stats: {
+      total: Number(statsRows[0]?.total || 0),
+      issued: Number(statsRows[0]?.issued || 0),
+      missing: Number(statsRows[0]?.missing || 0),
+      damaged: Number(statsRows[0]?.damaged || 0),
+    },
+  };
 };
 
 // ==========================================

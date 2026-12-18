@@ -172,9 +172,93 @@ async function changePassword (req, res) {
   }
 };
 
+// PUT /auth/me
+async function updateMyProfile(req, res) {
+  try {
+    const allowedRoles = ["ADMIN", "MANAGER", "SUPERVISOR"];
+
+    // Get the user's current information from the database
+    const currentUser = await authModel.findUserById(req.user.id);
+
+    if (!currentUser) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    if (!allowedRoles.includes(currentUser.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not allowed to edit your profile",
+      });
+    }
+
+    const full_name = req.body.full_name?.trim();
+    const email = req.body.email?.trim().toLowerCase();
+
+    if (!full_name || !email) {
+      return res.status(400).json({
+        success: false,
+        message: "Full name and email are required",
+      });
+    }
+
+    if (full_name.length > 150 || email.length > 255) {
+      return res.status(400).json({
+        success: false,
+        message: "Profile information is too long",
+      });
+    }
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid email address",
+      });
+    }
+
+    const existingEmail = await authModel.findUserByEmail(
+      email,
+      req.user.id
+    );
+
+    if (existingEmail) {
+      return res.status(409).json({
+        success: false,
+        message: "This email address is already registered",
+      });
+    }
+
+    await authModel.updateProfile(
+      req.user.id,
+      full_name,
+      email
+    );
+
+    const updatedUser = await authModel.findUserById(req.user.id);
+
+    return res.json({
+      success: true,
+      message: "Profile updated successfully",
+      data: updatedUser,
+    });
+  } catch (error) {
+    console.error("Update profile error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Unable to update profile",
+    });
+  }
+}
+
 module.exports = {
     login,
     me,
     logout,
     changePassword,
+    updateMyProfile
 }

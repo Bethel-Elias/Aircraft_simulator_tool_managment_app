@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
 
 import {
   Plus,
@@ -13,6 +13,8 @@ import {
   Wrench,
   UserRound,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
@@ -68,6 +70,39 @@ const label = (value) =>
     .toLowerCase()
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 
+    const getPageNumbers = (currentPage, totalPages) => {
+      if (totalPages <= 5) {
+        return Array.from({ length: totalPages }, (_, index) => index + 1);
+      }
+
+      if (currentPage <= 3) {
+        return [1, 2, 3, 4, "...", totalPages];
+      }
+
+      if (currentPage >= totalPages - 2) {
+        return [
+          1,
+          "...",
+          totalPages - 3,
+          totalPages - 2,
+          totalPages - 1,
+          totalPages,
+        ];
+      }
+
+      return [
+        1,
+        "...",
+        currentPage - 1,
+        currentPage,
+        currentPage + 1,
+        "...",
+        totalPages,
+      ];
+    };
+
+
+
 // ========================================
 // WORK ORDERS COMPONENT
 // ========================================
@@ -86,6 +121,25 @@ export default function WorkOrders() {
   // ========================================
 
   const [records, setRecords] = useState([]);
+
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    pageSize: 10,
+    totalRecords: 0,
+    totalPages: 0,
+  });
+
+  const [stats, setStats] = useState({
+    total: 0,
+    open: 0,
+    progress: 0,
+    completed: 0,
+  });
+
+  const requestIdRef = useRef(0);
 
   const [simulators, setSimulators] = useState([]);
 
@@ -125,44 +179,123 @@ export default function WorkOrders() {
   const [updatingStatusId, setUpdatingStatusId] = useState(null);
 
   // ========================================
-  // LOAD DATA
+  // LOAD PAGINATED WORK ORDERS
   // ========================================
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
+  const loadData = useCallback(
+    async (options = {}) => {
+      const requestedPage = options.page ?? currentPage;
+      const requestedPageSize = options.pageSize ?? pageSize;
 
-    try {
-      const [ordersResponse, simulatorResponse, usersResponse] =
-        await Promise.all([
-          workOrderService.getAll(),
+      const requestId = ++requestIdRef.current;
+
+      setLoading(true);
+      setError("");
+
+      try {
+        const response = await workOrderService.getAll(
+          requestedPage,
+          requestedPageSize,
+          search.trim(),
+          simulatorFilter,
+          statusFilter
+        );
+
+        // Ignore older responses if a newer request has started.
+        if (requestId !== requestIdRef.current) return;
+
+        const rows = getRows(response);
+
+        setRecords(rows);
+
+        setStats(
+          response?.stats || {
+            total: rows.length,
+            open: 0,
+            progress: 0,
+            completed: 0,
+          }
+        );
+
+        const serverPagination = response?.pagination;
+
+        if (serverPagination) {
+          setPagination(serverPagination);
+
+          // Handles deletion of the last record on the current page.
+          if (serverPagination.currentPage !== requestedPage) {
+            setCurrentPage(serverPagination.currentPage);
+          }
+        } else {
+          setPagination({
+            currentPage: requestedPage,
+            pageSize: requestedPageSize,
+            totalRecords: rows.length,
+            totalPages: rows.length > 0 ? 1 : 0,
+          });
+        }
+      } catch (err) {
+        if (requestId === requestIdRef.current) {
+          setError(getError(err));
+        }
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [currentPage, pageSize, search, simulatorFilter, statusFilter]
+  );
+
+  // Load work orders when pagination or filters change.
+  useEffect(() => {
+    const delay = search.trim() ? 350 : 0;
+
+    const timer = setTimeout(() => {
+      loadData();
+    }, delay);
+
+    return () => clearTimeout(timer);
+  }, [loadData, search]);
+
+  // Load simulator and technician dropdown data separately.
+  // These lists do not need to reload on every page change.
+  useEffect(() => {
+    let active = true;
+
+    const loadLookups = async () => {
+      try {
+        const [simulatorResponse, usersResponse] = await Promise.all([
           workOrderService.getSimulators(),
           workOrderService.getUsers().catch(() => ({
             data: { data: [] },
           })),
         ]);
 
-      setRecords(getRows(ordersResponse));
+        if (!active) return;
 
-      setSimulators(getRows(simulatorResponse));
+        setSimulators(getRows(simulatorResponse));
 
-      const users = getRows(usersResponse);
+        const users = getRows(usersResponse);
 
-      setTechnicians(
-        users.filter(
-          (item) => item.role === "TECHNICIAN" && item.status === "ACTIVE"
-        )
-      );
-    } catch (err) {
-      setError(getError(err));
-    } finally {
-      setLoading(false);
-    }
+        setTechnicians(
+          users.filter(
+            (item) => item.role === "TECHNICIAN" && item.status === "ACTIVE"
+          )
+        );
+      } catch (err) {
+        if (active) {
+          setError(getError(err));
+        }
+      }
+    };
+
+    loadLookups();
+
+    return () => {
+      active = false;
+    };
   }, []);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
 
   // ========================================
   // CLOSE ACTION MENU ON OUTSIDE CLICK
@@ -189,55 +322,24 @@ export default function WorkOrders() {
   }, []);
 
   // ========================================
-  // FILTER WORK ORDERS
+  // WORK ORDER STATISTICS & PAGINATION
   // ========================================
 
-  const filteredRecords = useMemo(() => {
-    const term = search.trim().toLowerCase();
+  const counts = stats;
 
-    return records.filter((item) => {
-      const matchesSearch =
-        !term ||
-        [
-          item.work_order_number,
-          item.simulator_code,
-          item.simulator_type,
-          item.system_name,
-          item.task_description,
-          item.technician_name,
-          item.created_by_name,
-        ].some((value) =>
-          String(value || "")
-            .toLowerCase()
-            .includes(term)
-        );
+  const startRecord =
+    pagination.totalRecords === 0
+      ? 0
+      : (pagination.currentPage - 1) * pagination.pageSize + 1;
 
-      const matchesSimulator =
-        simulatorFilter === "ALL" ||
-        String(item.simulator_id) === simulatorFilter;
+  const endRecord = Math.min(
+    pagination.currentPage * pagination.pageSize,
+    pagination.totalRecords
+  );
 
-      const matchesStatus =
-        statusFilter === "ALL" || item.status === statusFilter;
-
-      return matchesSearch && matchesSimulator && matchesStatus;
-    });
-  }, [records, search, simulatorFilter, statusFilter]);
-
-  // ========================================
-  // WORK ORDER STATISTICS
-  // ========================================
-
-  const counts = useMemo(
-    () => ({
-      total: records.length,
-
-      open: records.filter((item) => item.status === "OPEN").length,
-
-      progress: records.filter((item) => item.status === "IN_PROGRESS").length,
-
-      completed: records.filter((item) => item.status === "COMPLETED").length,
-    }),
-    [records]
+  const pageNumbers = getPageNumbers(
+    pagination.currentPage,
+    pagination.totalPages
   );
 
   // ========================================
@@ -311,7 +413,9 @@ export default function WorkOrders() {
       setEditing(null);
       setForm({ ...emptyForm });
 
-      await loadData();
+      await loadData({
+        page: editing ? currentPage : 1,
+      });
     } catch (err) {
       setNotice(getError(err));
     } finally {
@@ -319,22 +423,7 @@ export default function WorkOrders() {
     }
   };
 
-  // ========================================
-  // CHANGE STATUS
-  // ========================================
-  // const handleStatusChange = async (item, status) => {
-  //   setActiveMenu(null);
-
-  //   try {
-  //     await workOrderService.updateStatus(item.id, status);
-
-  //     setNotice("Work order status updated.");
-
-  //     await loadData();
-  //   } catch (err) {
-  //     setNotice(getError(err));
-  //   }
-  // };
+  
   // ========================================
   // CHANGE WORK ORDER STATUS
   // ========================================
@@ -492,10 +581,11 @@ export default function WorkOrders() {
         <div className={styles.headerActions}>
           <button
             className={styles.refreshButton}
-            onClick={loadData}
+            // onClick={loadData}
+            onClick={() => loadData()}
             disabled={loading}
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={16} className={loading ? styles.spinning : ""} />
             Refresh
           </button>
 
@@ -577,7 +667,10 @@ export default function WorkOrders() {
 
             <input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Search work orders, systems, technicians..."
             />
           </div>
@@ -585,7 +678,10 @@ export default function WorkOrders() {
           <div className={styles.filters}>
             <select
               value={simulatorFilter}
-              onChange={(event) => setSimulatorFilter(event.target.value)}
+              onChange={(event) => {
+                setSimulatorFilter(event.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="ALL">All Simulators</option>
 
@@ -600,7 +696,10 @@ export default function WorkOrders() {
 
             <select
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                setCurrentPage(1);
+              }}
             >
               <option value="ALL">All Statuses</option>
 
@@ -637,14 +736,14 @@ export default function WorkOrders() {
                     Loading work orders...
                   </td>
                 </tr>
-              ) : filteredRecords.length === 0 ? (
+              ) : records.length === 0 ? (
                 <tr>
                   <td colSpan="8" className={styles.empty}>
                     No work orders found.
                   </td>
                 </tr>
               ) : (
-                filteredRecords.map((item) => (
+                records.map((item) => (
                   <tr key={item.id}>
                     <td>
                       <strong className={styles.orderNumber}>
@@ -795,8 +894,89 @@ export default function WorkOrders() {
           </table>
         </div>
 
-        <div className={styles.tableFooter}>
-          Showing {filteredRecords.length} of {records.length} work orders
+        <div className={styles.pagination}>
+          <div className={styles.paginationInfo}>
+            <span>
+              Showing <strong>{startRecord}</strong>–
+              <strong>{endRecord}</strong> of{" "}
+              <strong>{pagination.totalRecords}</strong> work orders
+            </span>
+
+            <label>
+              Rows per page
+              <select
+                value={pageSize}
+                onChange={(event) => {
+                  setPageSize(Number(event.target.value));
+                  setCurrentPage(1);
+                }}
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+          </div>
+
+          <div className={styles.paginationControls}>
+            <button
+              type="button"
+              className={styles.pageButton}
+              disabled={pagination.currentPage <= 1 || loading}
+              onClick={() =>
+                setCurrentPage((previous) => Math.max(1, previous - 1))
+              }
+              aria-label="Previous page"
+            >
+              <ChevronLeft size={16} />
+              Previous
+            </button>
+
+            <div className={styles.pageNumbers}>
+              {pageNumbers.map((pageNumber, index) =>
+                pageNumber === "..." ? (
+                  <span
+                    key={`ellipsis-${index}`}
+                    className={styles.pageEllipsis}
+                  >
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={pageNumber}
+                    type="button"
+                    className={`${styles.pageNumber} ${
+                      pagination.currentPage === pageNumber
+                        ? styles.activePage
+                        : ""
+                    }`}
+                    disabled={loading}
+                    onClick={() => setCurrentPage(pageNumber)}
+                  >
+                    {pageNumber}
+                  </button>
+                )
+              )}
+            </div>
+
+            <button
+              type="button"
+              className={styles.pageButton}
+              disabled={
+                pagination.currentPage >= pagination.totalPages || loading
+              }
+              onClick={() =>
+                setCurrentPage((previous) =>
+                  Math.min(pagination.totalPages, previous + 1)
+                )
+              }
+              aria-label="Next page"
+            >
+              Next
+              <ChevronRight size={16} />
+            </button>
+          </div>
         </div>
       </section>
 

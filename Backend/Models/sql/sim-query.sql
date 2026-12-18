@@ -449,6 +449,10 @@ CREATE TABLE IF NOT EXISTS notifications (
         'TOOL_RETURN',
         'MAINTENANCE',
         'SYSTEM'
+        'INFO',
+        'SUCCESS',
+        'WARNING',
+        'ERROR'
     ) NOT NULL DEFAULT 'SYSTEM',
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

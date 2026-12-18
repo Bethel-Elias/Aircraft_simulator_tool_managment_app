@@ -44,11 +44,56 @@ const validateCalibration = (data) => {
 // GET ALL CALIBRATIONS
 // ==========================================
 
+// const getAll = async (req, res) => {
+//   try {
+//     const { filter = "ALL", search = "" } = req.query;
+
+//     const allowedFilters = ["ALL", "DUE_SOON", "OVERDUE", "FAILED"];
+
+//     if (!allowedFilters.includes(filter)) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid calibration filter",
+//       });
+//     }
+
+//     const calibrations = await Calibration.getAll(filter, search);
+
+//     return res.status(200).json({
+//       success: true,
+//       count: calibrations.length,
+//       data: calibrations,
+//     });
+//   } catch (error) {
+//     console.error("Get calibrations error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Failed to retrieve calibrations",
+//     });
+//   }
+// };
+
+// ==========================================
+// GET ALL CALIBRATIONS WITH PAGINATION
+// ==========================================
+
 const getAll = async (req, res) => {
   try {
-    const { filter = "ALL", search = "" } = req.query;
+    const {
+      filter = "ALL",
+      search = "",
+    } = req.query;
 
-    const allowedFilters = ["ALL", "DUE_SOON", "OVERDUE", "FAILED"];
+    const page = Number.parseInt(req.query.page, 10) || 1;
+    const limit = Number.parseInt(req.query.limit, 10) || 10;
+
+    const allowedFilters = [
+      "ALL",
+      "DUE_SOON",
+      "OVERDUE",
+      "FAILED",
+    ];
 
     if (!allowedFilters.includes(filter)) {
       return res.status(400).json({
@@ -57,12 +102,39 @@ const getAll = async (req, res) => {
       });
     }
 
-    const calibrations = await Calibration.getAll(filter, search);
+    if (
+      !Number.isInteger(page) ||
+      !Number.isInteger(limit) ||
+      page < 1 ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid pagination parameters",
+      });
+    }
+
+    const result = await Calibration.getAll(
+      filter,
+      String(search),
+      page,
+      limit
+    );
+
+    const totalPages = Math.ceil(result.total / limit);
 
     return res.status(200).json({
       success: true,
-      count: calibrations.length,
-      data: calibrations,
+      data: result.data,
+      pagination: {
+        totalRecords: result.total,
+        currentPage: page,
+        totalPages,
+        pageSize: limit,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
     });
   } catch (error) {
     console.error("Get calibrations error:", error);
@@ -73,6 +145,7 @@ const getAll = async (req, res) => {
     });
   }
 };
+
 
 // ==========================================
 // GET CALIBRATION BY ID

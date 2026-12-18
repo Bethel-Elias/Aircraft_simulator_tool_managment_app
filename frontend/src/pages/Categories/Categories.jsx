@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+
 import {
   Plus,
   Search,
@@ -7,6 +8,8 @@ import {
   X,
   FolderOpen,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
@@ -20,6 +23,34 @@ const initialForm = {
 };
 
 const allowedRoles = ["ADMIN", "MANAGER", "SUPERVISOR"];
+const DEFAULT_PAGE_SIZE = 10;
+
+const getPageNumbers = (currentPage, totalPages) => {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, index) => index + 1);
+  }
+
+  const pages = [1];
+
+  if (currentPage > 3) {
+    pages.push("...");
+  }
+
+  const start = Math.max(2, currentPage - 1);
+  const end = Math.min(totalPages - 1, currentPage + 1);
+
+  for (let page = start; page <= end; page++) {
+    pages.push(page);
+  }
+
+  if (currentPage < totalPages - 2) {
+    pages.push("...");
+  }
+
+  pages.push(totalPages);
+
+  return pages;
+};
 
 export default function Categories() {
   const { user } = useAuth();
@@ -28,6 +59,17 @@ export default function Categories() {
 
   const [categories, setCategories] = useState([]);
   const [search, setSearch] = useState("");
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+
+  const [pagination, setPagination] = useState({
+    currentPage: 1,
+    pageSize: DEFAULT_PAGE_SIZE,
+    totalRecords: 0,
+    totalPages: 0,
+  });
 
   const [form, setForm] = useState(initialForm);
   const [editingId, setEditingId] = useState(null);
@@ -39,38 +81,119 @@ export default function Categories() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  //popup for delete confirmation
+  // Delete confirmation
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [categoryToDelete, setCategoryToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  const loadCategories = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError("");
+  // Prevent older requests from overwriting newer results.
+  const requestId = useRef(0);
 
-      const response = await categoryService.getCategories();
+  // ==============================
+  // LOAD CATEGORIES
+  // ==============================
 
-      setCategories(response.data || []);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to load categories.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadCategories = useCallback(
+    async (page = currentPage, limit = pageSize, searchTerm = search) => {
+      const currentRequest = ++requestId.current;
 
+      try {
+        setLoading(true);
+        setError("");
+
+        const response = await categoryService.getCategories(
+          page,
+          limit,
+          searchTerm
+        );
+
+        if (currentRequest !== requestId.current) return;
+
+        setCategories(response.data || []);
+
+        const serverPagination = response.pagination || {
+          currentPage: page,
+          pageSize: limit,
+          totalRecords: response.data?.length || 0,
+          totalPages: 1,
+        };
+
+        setPagination(serverPagination);
+
+        // The backend may clamp the requested page after deletion.
+        if (serverPagination.currentPage !== currentPage) {
+          setCurrentPage(serverPagination.currentPage);
+        }
+      } catch (err) {
+        if (currentRequest !== requestId.current) return;
+
+        setError(err.response?.data?.message || "Failed to load categories.");
+      } finally {
+        if (currentRequest === requestId.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [currentPage, pageSize, search]
+  );
+
+  // Search is debounced to avoid sending a request for every keystroke.
   useEffect(() => {
-    loadCategories();
-  }, [loadCategories]);
-
-  const filteredCategories = categories.filter((category) => {
-    const value = search.toLowerCase();
-
-    return (
-      category.name?.toLowerCase().includes(value) ||
-      category.description?.toLowerCase().includes(value)
+    const timer = setTimeout(
+      () => {
+        loadCategories();
+      },
+      search ? 350 : 0
     );
-  });
+
+    return () => clearTimeout(timer);
+  }, [loadCategories, search]);
+
+  // ==============================
+  // SEARCH
+  // ==============================
+
+  const handleSearch = (value) => {
+    setSearch(value);
+    setCurrentPage(1);
+  };
+
+  // ==============================
+  // PAGINATION
+  // ==============================
+
+  const handlePageChange = (page) => {
+    if (page < 1 || page > pagination.totalPages || page === currentPage) {
+      return;
+    }
+
+    setCurrentPage(page);
+  };
+
+  const handlePageSizeChange = (e) => {
+    const newSize = Number(e.target.value);
+
+    setPageSize(newSize);
+    setCurrentPage(1);
+  };
+
+  const handleRefresh = () => {
+    loadCategories();
+  };
+
+  const startRecord =
+    pagination.totalRecords === 0
+      ? 0
+      : (pagination.currentPage - 1) * pagination.pageSize + 1;
+
+  const endRecord = Math.min(
+    pagination.currentPage * pagination.pageSize,
+    pagination.totalRecords
+  );
+
+  // ==============================
+  // ADD / EDIT MODAL
+  // ==============================
 
   const openAddModal = () => {
     setEditingId(null);
@@ -109,8 +232,13 @@ export default function Categories() {
     }));
   };
 
+  // ==============================
+  // SAVE CATEGORY
+  // ==============================
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setError("");
     setSuccess("");
 
@@ -134,6 +262,12 @@ export default function Categories() {
         });
 
         setSuccess("Category updated successfully.");
+
+        setShowModal(false);
+        setEditingId(null);
+        setForm(initialForm);
+
+        await loadCategories();
       } else {
         await categoryService.createCategory({
           name: form.name.trim(),
@@ -141,13 +275,21 @@ export default function Categories() {
         });
 
         setSuccess("Category created successfully.");
+
+        setShowModal(false);
+        setEditingId(null);
+        setForm(initialForm);
+
+        // Show the newly created category from the first page.
+        const needsReset = currentPage !== 1 || search !== "";
+
+        setCurrentPage(1);
+        setSearch("");
+
+        if (!needsReset) {
+          await loadCategories(1, pageSize, "");
+        }
       }
-
-      setShowModal(false);
-      setEditingId(null);
-      setForm(initialForm);
-
-      await loadCategories();
     } catch (err) {
       setError(err.response?.data?.message || "Unable to save category.");
     } finally {
@@ -155,14 +297,15 @@ export default function Categories() {
     }
   };
 
+  // ==============================
+  // DELETE CATEGORY
+  // ==============================
 
-  // Open delete confirmation popup
   const handleDelete = (category) => {
     setCategoryToDelete(category);
     setShowDeleteModal(true);
   };
 
-  // Confirm and delete category
   const confirmDelete = async () => {
     if (!categoryToDelete) return;
 
@@ -178,6 +321,7 @@ export default function Categories() {
       setShowDeleteModal(false);
       setCategoryToDelete(null);
 
+      // Backend clamps the page if the last record was deleted.
       await loadCategories();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to delete category.");
@@ -186,7 +330,6 @@ export default function Categories() {
     }
   };
 
-  // Close delete confirmation
   const closeDeleteModal = () => {
     if (deleting) return;
 
@@ -194,6 +337,14 @@ export default function Categories() {
     setCategoryToDelete(null);
   };
 
+  // ==============================
+  // RENDER
+  // ==============================
+
+  const pageNumbers = getPageNumbers(
+    pagination.currentPage,
+    pagination.totalPages
+  );
 
   return (
     <div className={styles.page}>
@@ -210,7 +361,11 @@ export default function Categories() {
         </div>
 
         {canManageCategories && (
-          <button className={styles.addButton} onClick={openAddModal}>
+          <button
+            type="button"
+            className={styles.addButton}
+            onClick={openAddModal}
+          >
             <Plus size={19} />
             Add Category
           </button>
@@ -221,7 +376,8 @@ export default function Categories() {
       {success && (
         <div className={styles.successMessage}>
           {success}
-          <button onClick={() => setSuccess("")}>
+
+          <button type="button" onClick={() => setSuccess("")}>
             <X size={16} />
           </button>
         </div>
@@ -230,7 +386,10 @@ export default function Categories() {
       {error && !showModal && (
         <div className={styles.errorMessage}>
           {error}
-          <button onClick={loadCategories}>Retry</button>
+
+          <button type="button" onClick={handleRefresh}>
+            Retry
+          </button>
         </div>
       )}
 
@@ -241,12 +400,13 @@ export default function Categories() {
         </div>
 
         <div>
-          <span>Total Categories</span>
-          <h2>{categories.length}</h2>
+          <span>{search ? "Matching Categories" : "Total Categories"}</span>
+
+          <h2>{pagination.totalRecords}</h2>
         </div>
       </div>
 
-      {/* Search */}
+      {/* Search and Refresh */}
       <div className={styles.toolbar}>
         <div className={styles.searchBox}>
           <Search size={19} />
@@ -255,16 +415,18 @@ export default function Categories() {
             type="text"
             placeholder="Search category name or description..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => handleSearch(e.target.value)}
           />
         </div>
 
         <button
+          type="button"
           className={styles.refreshButton}
-          onClick={loadCategories}
+          onClick={handleRefresh}
+          disabled={loading}
           title="Refresh categories"
         >
-          <RefreshCw size={18} />
+          <RefreshCw size={18} className={loading ? styles.spinning : ""} />
         </button>
       </div>
 
@@ -292,7 +454,7 @@ export default function Categories() {
                   Loading categories...
                 </td>
               </tr>
-            ) : filteredCategories.length === 0 ? (
+            ) : categories.length === 0 ? (
               <tr>
                 <td
                   colSpan={canManageCategories ? 5 : 4}
@@ -304,9 +466,13 @@ export default function Categories() {
                 </td>
               </tr>
             ) : (
-              filteredCategories.map((category, index) => (
+              categories.map((category, index) => (
                 <tr key={category.id}>
-                  <td>{index + 1}</td>
+                  <td>
+                    {(pagination.currentPage - 1) * pagination.pageSize +
+                      index +
+                      1}
+                  </td>
 
                   <td className={styles.categoryName}>
                     <div className={styles.categoryIcon}>
@@ -330,6 +496,7 @@ export default function Categories() {
                     <td>
                       <div className={styles.actionButtons}>
                         <button
+                          type="button"
                           className={styles.editButton}
                           onClick={() => openEditModal(category)}
                           title="Edit category"
@@ -338,6 +505,7 @@ export default function Categories() {
                         </button>
 
                         <button
+                          type="button"
                           className={styles.deleteButton}
                           onClick={() => handleDelete(category)}
                           title="Delete category"
@@ -353,6 +521,81 @@ export default function Categories() {
           </tbody>
         </table>
       </div>
+
+      {/* Pagination */}
+      {!loading && pagination.totalRecords > 0 && (
+        <div className={styles.pagination}>
+          <div className={styles.paginationInfo}>
+            <span>
+              Showing{" "}
+              <strong>
+                {startRecord}-{endRecord}
+              </strong>{" "}
+              of <strong>{pagination.totalRecords}</strong> records
+            </span>
+
+            <label>
+              Rows per page
+              <select value={pageSize} onChange={handlePageSizeChange}>
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+          </div>
+
+          <div className={styles.paginationControls}>
+            <button
+              type="button"
+              className={styles.pageButton}
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage <= 1 || loading}
+              aria-label="Previous page"
+            >
+              <ChevronLeft size={17} />
+              <span>Previous</span>
+            </button>
+
+            <div className={styles.pageNumbers}>
+              {pageNumbers.map((page, index) =>
+                page === "..." ? (
+                  <span
+                    key={`ellipsis-${index}`}
+                    className={styles.pageEllipsis}
+                  >
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    key={page}
+                    className={`${styles.pageNumber} ${
+                      currentPage === page ? styles.activePage : ""
+                    }`}
+                    onClick={() => handlePageChange(page)}
+                    disabled={loading}
+                    aria-current={currentPage === page ? "page" : undefined}
+                  >
+                    {page}
+                  </button>
+                )
+              )}
+            </div>
+
+            <button
+              type="button"
+              className={styles.pageButton}
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage >= pagination.totalPages || loading}
+              aria-label="Next page"
+            >
+              <span>Next</span>
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Add/Edit Modal */}
       {showModal && (
@@ -437,6 +680,7 @@ export default function Categories() {
           </div>
         </div>
       )}
+
       {/* Delete Confirmation Modal */}
       {showDeleteModal && (
         <div

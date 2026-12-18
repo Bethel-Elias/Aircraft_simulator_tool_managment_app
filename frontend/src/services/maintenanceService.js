@@ -1,9 +1,12 @@
 import api from "../utils/api";
 
 const maintenanceService = {
-  // Get all maintenance records
-  getAll: async () => {
-    const response = await api.get("/maintenance");
+  // Get paginated maintenance records
+  getAll: async (params = {}) => {
+    const response = await api.get("/maintenance", {
+      params,
+    });
+
     return response;
   },
 

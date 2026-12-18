@@ -487,6 +487,20 @@
   background: #e5e7eb;
 }
 
+.spinning :global(svg) {
+  animation: refreshSpin 0.8s linear infinite;
+}
+
+@keyframes refreshSpin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (max-width: 1000px) {
   .statsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

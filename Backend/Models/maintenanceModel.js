@@ -1,8 +1,50 @@
 const { query, withTransaction } = require("../config/db.config");
 
-// Get all maintenance records
-const getAll = async () => {
-  return await query(
+// Get all maintenance records with server-side pagination and filtering
+const getAll = async ({
+  page = 1,
+  limit = 10,
+  search = "",
+  status = "ALL",
+}) => {
+  const offset = (page - 1) * limit;
+
+  const conditions = [];
+  const params = [];
+
+  // Status filter
+  if (status !== "ALL") {
+    conditions.push("m.status = ?");
+    params.push(status);
+  }
+
+  // Search filter
+  if (search) {
+    conditions.push(`(
+      t.tool_id LIKE ?
+      OR t.tool_name LIKE ?
+      OR m.issue_description LIKE ?
+      OR u.full_name LIKE ?
+      OR tech.full_name LIKE ?
+    )`);
+
+    const searchValue = `%${search}%`;
+
+    params.push(
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue,
+      searchValue
+    );
+  }
+
+  const whereClause = conditions.length
+    ? `WHERE ${conditions.join(" AND ")}`
+    : "";
+
+  // Retrieve paginated records
+  const records = await query(
     `SELECT
         m.id,
         m.tool_id,
@@ -13,6 +55,7 @@ const getAll = async () => {
         m.technician_id,
         tech.full_name AS technician_name,
         m.issue_description,
+        m.maintenance_action,
         m.maintenance_action AS resolution_notes,
         m.status,
         m.reported_date AS reported_at,
@@ -21,8 +64,27 @@ const getAll = async () => {
      LEFT JOIN tools t ON m.tool_id = t.id
      LEFT JOIN users u ON m.reported_by = u.id
      LEFT JOIN users tech ON m.technician_id = tech.id
-     ORDER BY m.reported_date DESC`
+     ${whereClause}
+     ORDER BY m.reported_date DESC, m.id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
   );
+
+  // Retrieve total matching records
+  const countResult = await query(
+    `SELECT COUNT(*) AS total
+     FROM tool_maintenance m
+     LEFT JOIN tools t ON m.tool_id = t.id
+     LEFT JOIN users u ON m.reported_by = u.id
+     LEFT JOIN users tech ON m.technician_id = tech.id
+     ${whereClause}`,
+    params
+  );
+
+  return {
+    records,
+    total: Number(countResult[0]?.total || 0),
+  };
 };
 
 // Get maintenance record by ID
