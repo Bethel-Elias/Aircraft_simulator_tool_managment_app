@@ -376,36 +376,211 @@
   }
 }
 
+
+/* ================================
+   TABLET VIEW (601px - 900px)
+================================ */
+
 @media (max-width: 900px) {
+  .inventoryPage {
+    padding: 20px;
+  }
+
+  .pageHeader h1 {
+    font-size: 24px;
+  }
+
   .filterBar {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .searchBox {
     grid-column: 1 / -1;
   }
+
+  .refreshButton {
+    width: 100%;
+  }
+
+  .inventoryTable {
+    min-width: 950px;
+  }
+
+  .inventoryTable th,
+  .inventoryTable td {
+    padding: 12px;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+  }
 }
+
+/* ================================
+   MOBILE VIEW (MAX 600px)
+================================ */
 
 @media (max-width: 600px) {
   .inventoryPage {
     padding: 14px;
+    width: 100%;
   }
 
   .pageHeader {
-    align-items: flex-start;
     flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 18px;
   }
 
+  .pageHeader h1 {
+    font-size: 21px;
+    margin-bottom: 6px;
+  }
+
+  .breadcrumb {
+    font-size: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .addButton {
+    width: 100%;
+    padding: 11px;
+    font-size: 13px;
+  }
+
+  /* Filters */
   .filterBar {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr) 42px;
+    gap: 9px;
+    margin-bottom: 16px;
   }
 
+  .searchBox {
+    grid-column: 1 / -1;
+    height: 43px;
+  }
+
+  .filterBar select {
+    height: 43px;
+    font-size: 12px;
+    min-width: 0;
+  }
+
+  .refreshButton {
+    height: 43px;
+    width: 42px;
+  }
+
+  /* Inventory table */
+  .tableContainer {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .inventoryTable {
+    min-width: 950px;
+    width: 100%;
+  }
+
+  .inventoryTable th {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .inventoryTable td {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .statusBadge {
+    font-size: 10px;
+    padding: 5px 8px;
+  }
+
+  /* Pagination */
   .pagination {
-    align-items: flex-start;
     flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 15px 2px;
+    font-size: 12px;
   }
 
   .pagination div {
+    width: 100%;
     flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pagination button {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+
+  /* Delete modal */
+  .modalOverlay {
+    padding: 15px;
+  }
+
+  .deleteModal {
+    padding: 23px 18px;
+    max-width: 100%;
+  }
+
+  .deleteModal h2 {
+    font-size: 19px;
+  }
+
+  .modalActions {
+    gap: 8px;
+  }
+
+  .cancelButton,
+  .confirmDeleteButton {
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+}
+
+/* ================================
+   SMALL MOBILE (MAX 380px)
+================================ */
+
+@media (max-width: 380px) {
+  .inventoryPage {
+    padding: 10px;
+  }
+
+  .pageHeader h1 {
+    font-size: 19px;
+  }
+
+  .filterBar {
+    gap: 7px;
+  }
+
+  .searchBox {
+    padding: 0 10px;
+  }
+
+  .searchBox input {
+    font-size: 12px;
+  }
+
+  .deleteModal {
+    padding: 20px 14px;
+  }
+
+  .modalActions {
+    flex-direction: column;
+  }
+
+  .cancelButton,
+  .confirmDeleteButton {
+    width: 100%;
   }
 }

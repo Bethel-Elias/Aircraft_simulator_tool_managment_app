@@ -70,6 +70,7 @@ function Sidebar({ sidebarOpen }) {
         <Plane size={27} />
         <div>
           <strong>Aircraft Simulator</strong>
+          <span>Tool Management</span>
         </div>
       </div>
     </aside>

@@ -581,24 +581,6 @@
   color: #8294a6;
 }
 
-@media (max-width: 650px) {
-  .pagination {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .paginationInfo {
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .paginationControls {
-    width: 100%;
-    justify-content: center;
-  }
-}
-
-
 .spinning {
   animation: categorySpin 1s linear infinite;
 }
@@ -610,32 +592,327 @@
 }
 
 
-@media (max-width: 480px) {
+/* =====================================
+   TABLET VIEW (601px - 900px)
+===================================== */
+
+@media (max-width: 900px) {
+  .page {
+    padding: 20px;
+  }
+
+  .pageHeader h1 {
+    font-size: 24px;
+  }
+
+  .summaryCard {
+    width: 240px;
+  }
+
+  .table {
+    min-width: 650px;
+  }
+
+  .table th,
+  .table td {
+    padding: 13px;
+  }
+
+  .modal {
+    max-width: 480px;
+  }
+}
+
+/* =====================================
+   MOBILE VIEW (MAX 600px)
+===================================== */
+
+@media (max-width: 600px) {
+  .page {
+    width: 100%;
+    padding: 14px;
+  }
+
+  /* Page heading */
+  .pageHeader {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .pageHeader h1 {
+    font-size: 21px;
+    margin-bottom: 6px;
+  }
+
+  .breadcrumb {
+    font-size: 12px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .addButton {
+    width: 100%;
+    padding: 11px;
+    font-size: 13px;
+  }
+
+  /* Summary card */
+  .summaryCard {
+    width: 100%;
+    padding: 15px;
+    margin-bottom: 18px;
+  }
+
+  .summaryIcon {
+    width: 43px;
+    height: 43px;
+  }
+
+  .summaryCard h2 {
+    font-size: 22px;
+  }
+
+  /* Search and refresh */
+  .toolbar {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .searchBox {
+    min-width: 0;
+    height: 43px;
+    padding: 0 10px;
+  }
+
+  .searchBox input {
+    font-size: 12px;
+  }
+
+  .refreshButton {
+    flex-shrink: 0;
+    width: 43px;
+    height: 43px;
+  }
+
+  /* Table */
+  .tableContainer {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table {
+    width: 100%;
+    min-width: 650px;
+  }
+
+  .table th {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .table td {
+    padding: 12px;
+    font-size: 12px;
+  }
+
+  .categoryIcon {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .actionButtons {
+    gap: 6px;
+  }
+
+  .editButton,
+  .deleteButton {
+    width: 31px;
+    height: 31px;
+  }
+
+  /* Notifications */
+  .successMessage,
+  .errorMessage {
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  /* Pagination */
+  .pagination {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .paginationInfo {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .paginationControls {
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .pageButton,
+  .pageNumber {
+    min-width: 32px;
+    height: 33px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .pageNumbers {
+    gap: 3px;
+  }
+
+  /* Add/Edit modal */
+  .modalOverlay {
+    padding: 12px;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    max-height: 90vh;
+    padding: 19px;
+  }
+
+  .modalHeader {
+    margin-bottom: 20px;
+  }
+
+  .modalHeader h2 {
+    font-size: 19px;
+  }
+
+  .modal form label {
+    font-size: 12px;
+    margin-bottom: 15px;
+  }
+
+  .modal input,
+  .modal textarea {
+    font-size: 13px;
+    padding: 11px;
+  }
+
+  .modalActions {
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .modalActions button {
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+
+  /* Delete confirmation */
   .deleteModal {
-    padding: 24px 20px;
-    max-width: 340px;
+    width: 100%;
+    max-width: 100%;
+    padding: 24px 18px;
+  }
+
+  .deleteModal h2 {
+    font-size: 19px;
+  }
+
+  .deleteModal p {
+    font-size: 13px;
+  }
+
+  .deleteModalActions {
+    gap: 9px;
+  }
+
+  .deleteModalActions button {
+    padding: 10px;
+    font-size: 12px;
+  }
+}
+
+/* =====================================
+   SMALL MOBILE VIEW (MAX 380px)
+===================================== */
+
+@media (max-width: 380px) {
+  .page {
+    padding: 10px;
+  }
+
+  .pageHeader h1 {
+    font-size: 19px;
+  }
+
+  .breadcrumb {
+    font-size: 11px;
+    gap: 6px;
+  }
+
+  .summaryCard {
+    gap: 11px;
+    padding: 12px;
+  }
+
+  .summaryCard h2 {
+    font-size: 20px;
+  }
+
+  .toolbar {
+    gap: 6px;
+  }
+
+  .searchBox {
+    padding: 0 8px;
+  }
+
+  .searchBox input {
+    font-size: 11px;
+  }
+
+  .pagination {
+    padding: 11px;
+  }
+
+  .paginationControls {
+    gap: 3px;
+  }
+
+  .pageButton,
+  .pageNumber {
+    min-width: 29px;
+    height: 30px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+
+  .modal {
+    padding: 15px;
+  }
+
+  .modalActions {
+    flex-direction: column;
+  }
+
+  .modalActions button {
+    width: 100%;
+  }
+
+  .deleteModal {
+    padding: 20px 14px;
   }
 
   .deleteModalActions {
     flex-direction: column-reverse;
-  }
-}
-
-@media (max-width: 650px) {
-  .page {
-    padding: 14px;
-  }
-
-  .pageHeader {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .summaryCard {
-    width: 100%;
-  }
-
-  .modal {
-    padding: 19px;
   }
 }

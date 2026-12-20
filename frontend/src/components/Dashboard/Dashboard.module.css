@@ -1060,130 +1060,49 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 1100px) {
+/* ==========================================
+   TABLET RESPONSIVE DESIGN
+========================================== */
+
+@media screen and (max-width: 1000px) {
+
+  .dashboard {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    overflow: visible;
+  }
+
+  .content {
+    width: 100%;
+    padding: 16px;
+    gap: 14px;
+    overflow: visible;
+  }
+
+  /* Tool statistics */
+  .statsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* Simulator statistics */
+  .simulatorStatsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* Calibration statistics */
   .calibrationStatsGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 650px) {
-  .calibrationStatsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
-  .calibrationOverview {
-    padding: 15px;
-  }
-}
-
-@media (max-width: 400px) {
-  .calibrationStatsGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 650px) {
-  .chartContent {
-    flex-direction: column;
-  }
-
-  .pieChartWrapper {
-    width: 100%;
-  }
-
-  .chartLegend {
-    width: 100%;
-  }
-}
-
-
-@media (max-width: 1100px) {
-  .simulatorStatsGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .simulatorOverview {
-    padding: 15px;
-  }
-
-  .simulatorStatsGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-
-/* ========================================
-   MEDIUM DESKTOP SCREENS
-======================================== */
-
-@media (max-width: 1400px) and (min-width: 1001px) {
-  .content {
-    padding: 10px 12px 5px;
-    gap: 8px;
-  }
-
-  .statCard {
-    min-height: 60px;
-    padding: 8px 10px;
-  }
-
-  .statIcon {
-    width: 32px;
-    height: 32px;
-  }
-
-  .statInfo span {
-    margin-bottom: 4px;
-  }
-
-  .statInfo strong {
-    font-size: 20px;
-  }
-
+  /* Main dashboard sections */
   .dashboardGrid {
-    gap: 8px;
-  }
-
-  .rightColumn {
-    gap: 8px;
-  }
-
-  .panel {
-    padding: 10px;
-  }
-
-  .chartLayout {
-    gap: 5px;
-  }
-
-  .legend {
-    gap: 7px;
-  }
-}
-
-/* ========================================
-   TABLETS AND SMALLER SCREENS
-======================================== */
-
-@media (max-width: 1000px) {
-  .dashboard {
-    height: auto;
-    min-height: 100%;
-    overflow: visible;
-  }
-
-  .content {
-    height: auto;
-    min-height: 0;
-    padding: 16px;
-    overflow: visible;
-  }
-
-  .dashboardGrid {
-    grid-template-columns: minmax(0, 1fr);
-    flex: initial;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    min-height: auto;
   }
 
   .fleetPanel {
@@ -1192,98 +1111,367 @@
 
   .rightColumn {
     grid-template-rows: auto auto;
+    gap: 14px;
   }
 
-  .chartPanel {
-    min-height: 240px;
-  }
-
+  .chartPanel,
   .transactionsPanel {
-    min-height: 220px;
+    min-height: 260px;
   }
 
-  .chartContainer {
-    height: 170px;
+  .chartContent {
+    gap: 15px;
+  }
+
+  .simulatorOverview,
+  .calibrationOverview {
+    margin-top: 12px;
   }
 }
 
-/* ========================================
-   MOBILE
-======================================== */
 
-@media (max-width: 600px) {
-  .content {
-    padding: 12px;
-    gap: 10px;
+/* ==========================================
+   MOBILE RESPONSIVE DESIGN
+========================================== */
+
+@media screen and (max-width: 600px) {
+
+  .dashboard {
+    width: 100%;
+    min-width: 0;
+    min-height: 100%;
+    overflow-x: hidden;
   }
 
+  .content {
+    width: 100%;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  /* Dashboard heading */
   .pageHeading {
     align-items: flex-start;
-    gap: 8px;
+    flex-direction: column;
+    gap: 5px;
   }
 
   .pageHeading h1 {
-    font-size: 21px;
+    font-size: 18px;
+    line-height: 1.4;
+    letter-spacing: -0.3px;
   }
 
   .pageHeading p {
     font-size: 12px;
   }
 
+  /* Tool statistics */
   .statsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 9px;
   }
 
   .statCard {
-    min-height: 68px;
+    min-height: 72px;
     padding: 9px;
     gap: 8px;
+    border-radius: 9px;
   }
 
   .statIcon {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
   }
 
   .statInfo span {
     font-size: 10px;
+    margin-bottom: 4px;
   }
 
   .statInfo strong {
     font-size: 19px;
   }
 
-  .dashboardGrid {
-    gap: 10px;
+  /* Simulator overview */
+  .simulatorOverview {
+    margin: 8px 0;
+    padding: 13px;
   }
 
-  .panel {
+  .overviewHeader {
+    margin-bottom: 12px;
+  }
+
+  .overviewHeaderText h2 {
+    font-size: 16px;
+  }
+
+  .overviewHeaderText p {
+    font-size: 11px;
+  }
+
+  .simulatorStatsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .simulatorStatCard {
     padding: 10px;
+    gap: 8px;
   }
 
-  .chartLayout {
+  .simulatorStatIcon {
+    width: 34px;
+    height: 34px;
+  }
+
+  .simulatorStatCard span {
+    font-size: 10px;
+  }
+
+  .simulatorStatCard strong {
+    font-size: 19px;
+  }
+
+  /* Calibration overview */
+  .calibrationOverview {
+    margin-top: 8px;
+    padding: 13px;
+  }
+
+  .calibrationHeading {
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 13px;
+  }
+
+  .calibrationHeading h2 {
+    font-size: 16px;
+  }
+
+  .calibrationHeading p {
+    font-size: 11px;
+    line-height: 1.4;
+  }
+
+  .calibrationActions {
+    gap: 6px;
+  }
+
+  .calibrationRefresh {
+    width: 32px;
+    height: 32px;
+  }
+
+  .calibrationViewAll {
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+
+  .calibrationStatsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .calibrationStatCard {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  .calibrationStatIcon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .calibrationStatIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .calibrationStatInfo span {
+    font-size: 10px;
+  }
+
+  .calibrationStatInfo strong {
+    font-size: 19px;
+  }
+
+  /* Main dashboard layout */
+  .dashboardGrid {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    min-height: auto;
   }
 
-  .chartContainer {
-    height: 170px;
+  .rightColumn {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
-  .legend {
+  /* Dashboard panels */
+  .panel,
+  .chartPanel,
+  .transactionsPanel {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    padding: 11px;
+    border-radius: 9px;
+  }
+
+  .panel h2 {
+    font-size: 14px;
+  }
+
+  /* Simulator fleet table */
+  .fleetPanel .tableWrapper {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .fleetPanel .table {
+    min-width: 500px;
+    table-layout: auto;
+  }
+
+  .fleetPanel .table th,
+  .fleetPanel .table td {
+    padding: 9px 7px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  /* Tool status chart */
+  .chartContent {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .pieChartWrapper {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .chartLegend {
+    width: 100%;
     gap: 10px;
   }
 
-  .tableWrapper {
+  .legendItem {
+    gap: 8px;
+  }
+
+  .legendLabel {
+    font-size: 11px;
+  }
+
+  .legendValue strong {
+    font-size: 12px;
+  }
+
+  /* Recent transactions */
+  .transactionsPanel .tableWrapper {
+    width: 100%;
     overflow-x: auto;
   }
 
-  .table,
   .transactionTable {
-    min-width: 500px;
+    min-width: 650px;
   }
 
+  .transactionTable th,
+  .transactionTable td {
+    padding: 9px 7px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  /* Section headings */
+  .panelHeader,
+  .statusOverviewHeading {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .refreshButton {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  /* Footer */
   .footer {
-    padding: 8px 0;
+    padding: 12px 0;
+    font-size: 9px;
+    line-height: 1.5;
+  }
+}
+
+
+/* ==========================================
+   VERY SMALL MOBILE SCREENS
+========================================== */
+
+@media screen and (max-width: 380px) {
+
+  .content {
+    padding: 9px;
+  }
+
+  .statsGrid,
+  .simulatorStatsGrid,
+  .calibrationStatsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .statCard {
+    padding: 7px;
+    gap: 5px;
+  }
+
+  .statIcon {
+    width: 27px;
+    height: 27px;
+  }
+
+  .statInfo span {
+    font-size: 9px;
+  }
+
+  .statInfo strong {
+    font-size: 17px;
+  }
+
+  .simulatorStatCard,
+  .calibrationStatCard {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .simulatorStatIcon,
+  .calibrationStatIcon {
+    width: 29px;
+    height: 29px;
+  }
+
+  .simulatorStatCard span,
+  .calibrationStatInfo span {
+    font-size: 9px;
+  }
+
+  .simulatorStatCard strong,
+  .calibrationStatInfo strong {
+    font-size: 17px;
+  }
+
+  .pageHeading h1 {
+    font-size: 16px;
   }
 }
