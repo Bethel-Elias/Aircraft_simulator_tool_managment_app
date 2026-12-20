@@ -15,6 +15,8 @@ import {
   Cog,
 } from "lucide-react";
 
+import logoEt from "../../../assets/images/Ethiopian Airlines Wing Emblem.png";
+
 
 const navigation = [
   { label: "Dashboard", icon: LayoutDashboard, to: "/dashboard" },
@@ -25,7 +27,6 @@ const navigation = [
   { label: "Maintenance", icon: Settings, to: "/maintenance" },
   { label: "Simulators", icon: Plane, to: "/simulators" },
   { label: "Work Orders", icon: ClipboardList, to: "/work-orders" },
-  // { label: "Reports", icon: FileText, to: "/reports" },
   { label: "Users", icon: Users, to: "/users" },
   { label: "Settings", icon: Cog, to: "/settings" },
 ];
@@ -43,15 +44,17 @@ function Sidebar({ sidebarOpen }) {
         <div className={styles.brandName}>
           Ethiopian <span>Airlines</span>
         </div>
-        <div className={styles.brandMark}>➤</div>
+        <div className={styles.brandMark}>
+          <img src={logoEt} alt="logo" />
+        </div>
       </div>
 
       <nav className={styles.navigation}>
-        {navigation.map(({ label, icon: Icon, active, to}) => (
+        {navigation.map(({ label, icon: Icon, active, to }) => (
           <NavLink
             key={label}
             to={to}
-            end={to === "/dashboard"} // Set 'end' prop for the dashboard route
+            end={to === "/dashboard"}
             className={({ isActive }) =>
               `${styles.navItem} ${isActive ? styles.navActive : ""}`
             }
@@ -66,8 +69,7 @@ function Sidebar({ sidebarOpen }) {
       <div className={styles.sidebarFooter}>
         <Plane size={27} />
         <div>
-          <strong>Aviation Academy</strong>
-          <span>Ethiopian Airlines</span>
+          <strong>Aircraft Simulator</strong>
         </div>
       </div>
     </aside>

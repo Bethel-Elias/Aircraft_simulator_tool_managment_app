@@ -20,6 +20,78 @@ import simulatorService from "../../services/simulatorService";
 
 import styles from "./Simulators.module.css";
 
+import B787 from "../../assets/images/B787.jpg";
+import B737NG from "../../assets/images/B737NG.jpg";
+import A350 from "../../assets/images/A350.jpg";
+import B737maxnew from "../../assets/images/B737max-new.jpg";
+import B737maxold from "../../assets/images/B737max-old.jpg";
+import Q400_CAE from "../../assets/images/Q400-CAE.jpg";
+import Q400_FSI from "../../assets/images/FSI-Q2.jpg";
+import B777 from "../../assets/images/B777.jpg";
+import mpsNG from "../../assets/images/mps-NG.jpg";
+import mpsMAX from "../../assets/images/mps-max.jpg";
+
+const simulatorImages = { B787, B737NG, A350, B737maxnew, B737maxold, Q400_CAE, Q400_FSI, B777, mpsNG, mpsMAX };
+
+
+const getSimulatorImage = (simulator) => {
+  const searchText = [
+    simulator.simulator_code,
+    simulator.simulator_type,
+    simulator.aircraft_type,
+    simulator.name,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+
+  // Q400
+  if (searchText.includes("Q400CAE")) {
+    return simulatorImages.Q400_CAE;
+  }
+
+  if (searchText.includes("Q400FSI") || searchText.includes("FSIQ2")) {
+    return simulatorImages.Q400_FSI;
+  }
+
+  // Boeing 737 MAX
+  if (searchText.includes("B737MAXNEW")) {
+    return simulatorImages.B737maxnew;
+  }
+
+  if (searchText.includes("B737MAXOLD") || searchText.includes("B737MAX")) {
+    return simulatorImages.B737maxold;
+  }
+
+  // Other aircraft
+  if (searchText.includes("B737NG")) {
+    return simulatorImages.B737NG;
+  }
+
+  if (searchText.includes("B787")) {
+    return simulatorImages.B787;
+  }
+
+  if (searchText.includes("A350")) {
+    return simulatorImages.A350;
+  }
+
+  if (searchText.includes("B777")) {
+    return simulatorImages.B777;
+  }
+
+  if (searchText.includes("MPSNG")) {
+    return simulatorImages.mpsNG;
+  }
+
+  if (searchText.includes("MPSMAX")) {
+    return simulatorImages.mpsMAX;
+  }
+
+  return null;
+};
+
 const initialForm = {
   simulator_code: "",
   simulator_type: "",
@@ -90,7 +162,9 @@ const Simulators = () => {
   }, [simulators]);
 
   const filteredSimulators = useMemo(() => {
-    return simulators.filter((simulator) => {
+    return [...simulators]
+    .sort((a, b) => Number(a.id) - Number(b.id))
+    .filter((simulator) => {
       const searchText = [
         simulator.simulator_code,
         simulator.name,
@@ -293,24 +367,6 @@ const Simulators = () => {
         </div>
       )}
 
-      {/* Aircraft Summary */}
-      <div className={styles.summaryGrid}>
-        {aircraftGroups.map(([aircraft, count]) => (
-          <div className={styles.summaryCard} key={aircraft}>
-            <div className={styles.summaryIcon}>
-              <Plane size={28} />
-            </div>
-
-            <div>
-              <h3>{aircraft}</h3>
-              <p>
-                {count} {count === 1 ? "Simulator" : "Simulators"}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Search and Filters */}
       <div className={styles.toolbar}>
         <div className={styles.searchBox}>
@@ -361,8 +417,17 @@ const Simulators = () => {
             <div className={styles.simulatorCard} key={simulator.id}>
               {/* Simulator Image Area */}
               <div className={styles.simulatorImage}>
-                <Monitor size={55} />
-                <span>Flight Simulator</span>
+                {getSimulatorImage(simulator) ? (
+                  <img
+                    src={getSimulatorImage(simulator)}
+                    alt={simulator.simulator_type || "Flight Simulator"}
+                  />
+                ) : (
+                  <div className={styles.noImage}>
+                    <Monitor size={45} />
+                    <span>No Image Available</span>
+                  </div>
+                )}
               </div>
 
               <div className={styles.cardBody}>

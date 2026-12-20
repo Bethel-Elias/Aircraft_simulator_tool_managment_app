@@ -61,15 +61,6 @@ const getStatistics = (data) => [
   },
 ];
 
-// const toolStatus = [
-//   { name: "Available", value: 986, color: "#079b4b" },
-//   { name: "Issued", value: 231, color: "#1473e6" },
-//   { name: "Overdue", value: 7, color: "#ed2929" },
-//   { name: "Maintenance", value: 18, color: "#f59e0b" },
-//   { name: "Missing", value: 3, color: "#dc2626" },
-// ];
-
-
 function StatCard({ item }) {
   const Icon = item.icon;
 
@@ -127,7 +118,7 @@ function FleetStatus({ simulators, loading, onRefresh }) {
             </thead>
 
             <tbody>
-              {simulators.slice(0, 6).map((simulator) => (
+              {simulators.map((simulator) => (
                 <tr key={simulator.id}>
                   <td>{simulator.simulator_code}</td>
 
@@ -163,6 +154,7 @@ function FleetStatus({ simulators, loading, onRefresh }) {
     </section>
   );
 }
+
 function SimulatorOverview({ simulators, loading, onRefresh}) {
   const total = simulators.length;
 
@@ -860,9 +852,7 @@ const fetchSimulators = useCallback(async () => {
           </div>
         </div>
 
-        {/* {simulatorError && (
-          <div className={styles.simulatorError}>{simulatorError}</div>
-        )} */}
+       
         {dashboardError && (
           <div className={styles.simulatorError}>{dashboardError}</div>
         )}

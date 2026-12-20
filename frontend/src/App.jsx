@@ -86,7 +86,6 @@ function App() {
             <Route path="/work-orders" element={<WorkOrders />} />
             <Route path="/work-orders/:id" element={<WorkOrderDetails />} />
 
-            {/* <Route path="/reports" element={<Reports />} /> */}
             <Route path="/users" element={<Users />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/profile" element={<Profile />} />
