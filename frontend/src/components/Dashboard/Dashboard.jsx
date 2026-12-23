@@ -835,8 +835,7 @@ const fetchSimulators = useCallback(async () => {
           />
 
           <div className={styles.rightColumn}>
-            {/* <ToolStatus />
-            <RecentTransactions /> */}
+           
             <ToolStatus
               toolStatus={dashboardData.toolStatus}
               totalTools={dashboardData.statistics.totalTools}

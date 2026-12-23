@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS users (
 
     INDEX idx_users_role (role),
     INDEX idx_users_status (status)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS tool_categories (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS tool_categories (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS tools (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS tools (
     INDEX idx_tools_serial (serial_number),
     INDEX idx_tools_part_number (part_number),
     INDEX idx_tools_location (location)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS simulators (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -120,7 +120,7 @@ CREATE TABLE IF NOT EXISTS simulators (
 
     INDEX idx_simulator_status (status),
     INDEX idx_simulator_type (simulator_type)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS simulator_status_history (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -148,7 +148,7 @@ CREATE TABLE IF NOT EXISTS simulator_status_history (
 
     INDEX idx_simulator_history_simulator (simulator_id),
     INDEX idx_simulator_history_changed_at (changed_at)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS tool_transactions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -231,7 +231,7 @@ CREATE TABLE IF NOT EXISTS tool_transactions (
     INDEX idx_transaction_simulator (simulator_id),
     INDEX idx_transaction_type (transaction_type),
     INDEX idx_transaction_date (created_at)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS calibrations (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -265,7 +265,7 @@ CREATE TABLE IF NOT EXISTS calibrations (
     INDEX idx_calibration_tool (tool_id),
     INDEX idx_calibration_next_date (next_calibration_date),
     INDEX idx_calibration_result (result)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS tool_maintenance (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -314,7 +314,7 @@ CREATE TABLE IF NOT EXISTS tool_maintenance (
     INDEX idx_maintenance_tool (tool_id),
     INDEX idx_maintenance_status (status),
     INDEX idx_maintenance_reported_date (reported_date)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS work_orders (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -375,7 +375,7 @@ CREATE TABLE IF NOT EXISTS work_orders (
     INDEX idx_workorder_status (status),
     INDEX idx_workorder_priority (priority),
     INDEX idx_workorder_assigned (assigned_to)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS work_order_tools (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -406,7 +406,7 @@ CREATE TABLE IF NOT EXISTS work_order_tools (
     ),
 
     INDEX idx_wot_tool (tool_id)
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS work_order_assignments (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -448,7 +448,7 @@ CREATE TABLE IF NOT EXISTS notifications (
         'CALIBRATION',
         'TOOL_RETURN',
         'MAINTENANCE',
-        'SYSTEM'
+        'SYSTEM',
         'INFO',
         'SUCCESS',
         'WARNING',
@@ -464,7 +464,7 @@ CREATE TABLE IF NOT EXISTS notifications (
         FOREIGN KEY (user_id)
         REFERENCES users(id)
         ON DELETE CASCADE
-);
+) ENGINE=InnoDB;
 
 CREATE TABLE password_reset_tokens (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -481,4 +481,4 @@ CREATE TABLE password_reset_tokens (
 
     INDEX idx_reset_user (user_id),
     INDEX idx_reset_expiry (expires_at)
-);ENGINE=InnoDB;
+) ENGINE=InnoDB;
